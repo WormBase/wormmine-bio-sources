@@ -74,7 +74,7 @@ import wormbase.model.parser.WMDebug;
  * one CrossReference(identifier, source=DataSource SOURCE, subject) per distinct node text
  *
  * join.FIELD = /XPATH/...
- * joinsep.FIELD = separator (optional, default " // ")
+ * joinsep.FIELD = separator (optional, default " | ")
  * all distinct node texts joined into the attribute FIELD, in document order
  *
  * Properties keys end at the first unescaped space, so write a source name with a space as
@@ -111,7 +111,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
 	private static final String JOIN_KEY = "join";
 	private static final String JOIN_SEPARATOR_KEY = "joinsep";
 	private static final String XREF_IDENTIFIER_PREFIX_KEY = "xrefprefix";
-	private static final String DEFAULT_JOIN_SEPARATOR = " // ";
+	private static final String DEFAULT_JOIN_SEPARATOR = " | ";
 	/** Attributes whose value is a synonym of the object itself, never stored as a Synonym. */
 	private static final String[] NAME_FIELDS = {"symbol", "primaryIdentifier", "name"};
 

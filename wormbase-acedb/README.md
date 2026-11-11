@@ -62,11 +62,17 @@ xref.<DataSource>	= XPath
 xrefprefix.<DataSource>	= text put in front of every identifier (optional)
 	One CrossReference(identifier, source, subject) per distinct (source, identifier). The DataSource
 	item is created once per name (key: name). The source class must be a BioEntity.
+	Gene and CDS carry Enzyme Commission numbers (for example 3.1.1.7) under the dump tag KEGG/KEGG_id;
+	they are loaded as xref.EC, DataSource "EC". Molecule KEGG COMPOUND ids stay xref.KEGG\ Compound.
 
 join.<field>	= XPath
-joinsep.<field>	= separator (optional, default " // ")
+joinsep.<field>	= separator (optional, default " | ")
 	All distinct texts, in document order, joined into the attribute <field>. Do not also give <field>
 	a plain mapping line.
+	Convention: every free-text remark field (remark on Allele, Strain, CDS, RNAi, GeneClass) uses the
+	default separator " | ", with no joinsep line. Lists of short values (Strain otherName, madeBy,
+	sampledBy, associatedOrganisms) set joinsep to "; ". Remarks are joined on one line, never on a
+	newline, so they display the same in the report page and in exports.
 
 Keys end at the first unescaped space: write a name with a space as xref.NCBI\ Gene, and a separator
 with leading or trailing space as  | . Several XPaths for one type or source are combined
