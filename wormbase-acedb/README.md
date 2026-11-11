@@ -44,3 +44,34 @@ gene.primaryIdentifier 	= /Variation/Affects[1]/Gene[1]/Gene[1]/text()[1]
 
 phenotypesObserved.primaryIdentifier 	= /Variation/Description[1]/Phenotype[1]/Phenotype
 
+
+
+===Synonyms, cross references and joined values===
+
+Three key prefixes work in every mapping file, for every source class. The XPath must select the
+elements that hold the values; the text used is the element's own text (evidence children such as
+Paper_evidence are ignored), trimmed, and empty texts are dropped.
+
+synonym.<type>	= XPath
+	One Synonym(value, type, subject) item per distinct text. Values equal to the object's symbol,
+	primaryIdentifier or name are skipped, and a value is stored once per object even if several
+	synonym.* lines select it (the alphabetically first type wins). The source class must be a BioEntity.
+	Synonym.type is added in wormbase-acedb_additions.xml.
+
+xref.<DataSource>	= XPath
+xrefprefix.<DataSource>	= text put in front of every identifier (optional)
+	One CrossReference(identifier, source, subject) per distinct (source, identifier). The DataSource
+	item is created once per name (key: name). The source class must be a BioEntity.
+
+join.<field>	= XPath
+joinsep.<field>	= separator (optional, default " // ")
+	All distinct texts, in document order, joined into the attribute <field>. Do not also give <field>
+	a plain mapping line.
+
+Keys end at the first unescaped space: write a name with a space as xref.NCBI\ Gene, and a separator
+with leading or trailing space as  | . Several XPaths for one type or source are combined
+with the union operator. Keep each expression under the JDK limit of 100 XPath operators.
+
+Sample (Gene):
+	synonym.Other_name	= /Gene/Identity/Name/Other_name/Gene_name
+	xref.NCBI\ Gene	= /Gene/Identity/DB_info/Database/Database[normalize-space(text()[1])='NCBI']/Database_field[normalize-space(text()[1])='gene']/Text
