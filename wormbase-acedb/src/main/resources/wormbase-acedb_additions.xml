@@ -88,6 +88,7 @@
         <attribute name="refAllele" type="java.lang.String" />
         <attribute name="altAllele" type="java.lang.String" />
         <collection name="transcriptEffects" referenced-type="AlleleTranscriptEffect" reverse-reference="allele" />
+        <collection name="phenotypeAnnotations" referenced-type="AllelePhenotypeAnnotation" reverse-reference="allele" />
         <attribute name="naturalVariant" type="java.lang.String" />
         <attribute name="method" type="java.lang.String" />
         <attribute name="type" type="java.lang.String" />
@@ -134,6 +135,8 @@
         <collection name="notObservedIn" referenced-type="BioEntity" reverse-reference="phenotypesNotObserved" />
         <collection name="phenotypeAllele" referenced-type="Allele" reverse-reference="phenotype" /> 
         <collection name="phenotypeAlleleNotObserved" referenced-type="Allele" reverse-reference="phenotypeNotObserved" /> 
+        <collection name="alleleAnnotations" referenced-type="AllelePhenotypeAnnotation" reverse-reference="phenotype" />
+        <collection name="rnaiAnnotations" referenced-type="RNAiPhenotype" reverse-reference="phenotype" />
     </class>
 
 
@@ -245,6 +248,7 @@
         <collection name="inhibitsPredictedGene" referenced-type="CDS" reverse-reference="RNAi"/>
         <collection name="laboratories" referenced-type="Laboratory" reverse-reference="RNAis"/>
         <collection name="inhibitsTranscript" referenced-type="Transcript" reverse-reference="RNAis"/>
+        <collection name="phenotypeAnnotations" referenced-type="RNAiPhenotype" reverse-reference="rnai"/>
     </class>
 
     <class name="Strain"  extends="BioEntity" is-interface="true">
@@ -334,5 +338,68 @@ primaryIdentifier" type="java.lang.String"/>
          Not part of the core model. The mine key is Synonym (subject, value), so type does not split items. -->
     <class name="Synonym" is-interface="true">
         <attribute name="type" type="java.lang.String" />
+    </class>
+
+    <!-- One row per Variation/Description/Phenotype/Phenotype (observed = true) and
+         Phenotype_not_observed/Phenotype (observed = false) block, created by the converter.
+         The qualifiers belong to that single allele-phenotype pair. Multi-valued tags are joined with ", ". -->
+    <class name="AllelePhenotypeAnnotation" is-interface="true">
+        <reference name="allele" referenced-type="Allele" reverse-reference="phenotypeAnnotations" />
+        <reference name="phenotype" referenced-type="Phenotype" reverse-reference="alleleAnnotations" />
+        <attribute name="observed" type="java.lang.Boolean" />
+        <!-- Null, Hypomorph_reduction_of_function, Hypermorph_gain_of_function, ... -->
+        <attribute name="variationEffect" type="java.lang.String" />
+        <!-- Recessive, Dominant, Semi_dominant, Haplo_insufficient -->
+        <attribute name="dominance" type="java.lang.String" />
+        <!-- Complete, High, Incomplete, Low; the Range tag is not listed, its bounds are in penetranceMin/Max -->
+        <attribute name="penetrance" type="java.lang.String" />
+        <!-- bounds of the first Penetrance/Range -->
+        <attribute name="penetranceMin" type="java.lang.Integer" />
+        <attribute name="penetranceMax" type="java.lang.Integer" />
+        <!-- Heat_sensitive, Cold_sensitive -->
+        <attribute name="temperatureSensitive" type="java.lang.String" />
+        <!-- Strictly_maternal, With_maternal_effect, or Maternal when the tag has no sub-tag -->
+        <attribute name="maternalEffect" type="java.lang.String" />
+        <!-- Paternal when the block has the Paternal tag -->
+        <attribute name="paternalEffect" type="java.lang.String" />
+        <!-- ES0_Impossible_to_score ... ES3_Easy_to_score -->
+        <attribute name="easeOfScoring" type="java.lang.String" />
+        <!-- Remark/Text, repeats removed, joined with a line feed -->
+        <attribute name="remark" type="java.lang.String" />
+        <attribute name="assayGenotype" type="java.lang.String" />
+        <attribute name="assayTemperature" type="java.lang.String" />
+        <attribute name="assayTreatment" type="java.lang.String" />
+        <!-- WBPaper ids cited on the block, joined with ", "; becomes a Publication collection when Paper is loaded -->
+        <attribute name="papers" type="java.lang.String" />
+    </class>
+
+    <!-- One row per RNAi/Phenotype/Phenotype (observed = true) and Phenotype_not_observed/Phenotype
+         (observed = false) block, created by the converter. -->
+    <class name="RNAiPhenotype" is-interface="true">
+        <reference name="rnai" referenced-type="RNAi" reverse-reference="phenotypeAnnotations" />
+        <reference name="phenotype" referenced-type="Phenotype" reverse-reference="rnaiAnnotations" />
+        <attribute name="observed" type="java.lang.Boolean" />
+        <attribute name="remark" type="java.lang.String" />
+        <!-- Complete, High, Incomplete, Low; the Range tag is not listed, its bounds are in penetranceMin/Max -->
+        <attribute name="penetrance" type="java.lang.String" />
+        <!-- bounds of the first Penetrance/Range -->
+        <attribute name="penetranceMin" type="java.lang.Integer" />
+        <attribute name="penetranceMax" type="java.lang.Integer" />
+        <attribute name="quantity" type="java.lang.Integer" />
+        <attribute name="quantityMax" type="java.lang.Integer" />
+        <attribute name="quantityDescription" type="java.lang.String" />
+        <attribute name="temperatureSensitive" type="java.lang.String" />
+        <!-- Affected_by/Molecule -->
+        <collection name="molecules" referenced-type="Molecule" />
+        <collection name="equivalenceAnnotations" referenced-type="RNAiPhenotypeEQ" />
+    </class>
+
+    <!-- EQ_annotations entry: one entity and one PATO quality (PATO:0000460). -->
+    <class name="RNAiPhenotypeEQ" is-interface="true">
+        <attribute name="patoTerm" type="java.lang.String" />
+        <reference name="anatomyTerm" referenced-type="AnatomyTerm" />
+        <reference name="lifeStage" referenced-type="LifeStage" />
+        <reference name="goTerm" referenced-type="GOTerm" />
+        <reference name="molecule" referenced-type="Molecule" />
     </class>
 </classes>
