@@ -14,9 +14,15 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.Reader;
+import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.Map.Entry;
 import java.util.Properties;
 import java.util.regex.Matcher;
@@ -38,6 +44,7 @@ import org.intermine.metadata.ReferenceDescriptor;
 import org.intermine.metadata.TypeUtil; //Paulo Nuin 2016
 import org.intermine.xml.full.Item;
 import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXParseException;
@@ -432,6 +439,8 @@ public class WormbaseAcedbConverter extends BioFileConverter
 
 	        if ("Allele".equals(currentClass)) {
 	            addAlleleDerivedData(doc, item);
+	        } else if ("Gene".equals(currentClass)) {
+	            collectHomologues(doc, ID);
 	        }
 
         	setRefItem(currentClass, ID, item);
@@ -441,6 +450,10 @@ public class WormbaseAcedbConverter extends BioFileConverter
 //		        wmd.debug("STOP AFTER 100 RECORDS FOR TESTING");
 //		        break;
 //	        }
+    	}
+
+    	if ("Gene".equals(currentClass)) {
+    		storeHomologues();
     	}
 
     	wmd.debug("==== Flushing cached reference items ====");
@@ -787,5 +800,158 @@ public class WormbaseAcedbConverter extends BioFileConverter
                 wmd.debug("not a score for " + field + ": " + value);
             }
         }
+    }
+
+    // ---- Gene: Homologue items from Gene_info/Ortholog and Gene_info/Paralog ----
+
+    /** Tier 3 genes are named chr<N>_pilon.g<N>; they are not loaded as genes. */
+    private static final Pattern TIER3_GENE = Pattern.compile("^chr\\w+_pilon\\..*");
+
+    /** Display names of the WormBase orthology analyses; an unknown analysis is named after its tag. */
+    private static final Map<String, String> ANALYSIS_NAMES = new HashMap<String, String>();
+    static {
+        ANALYSIS_NAMES.put("WormBase-Compara", "WormBase Compara");
+        ANALYSIS_NAMES.put("EnsEMBL-Compara", "Ensembl Compara");
+        ANALYSIS_NAMES.put("Hieranoid", "Hieranoid");
+        ANALYSIS_NAMES.put("Hillier-set", "Hillier set");
+        ANALYSIS_NAMES.put("Inparanoid", "InParanoid");
+        ANALYSIS_NAMES.put("Inparanoid_7", "InParanoid 7");
+        ANALYSIS_NAMES.put("Inparanoid_8", "InParanoid 8");
+        ANALYSIS_NAMES.put("modENCODE_Pseudogenes", "modENCODE pseudogenes");
+        ANALYSIS_NAMES.put("OMA", "OMA");
+        ANALYSIS_NAMES.put("OrthoFinder", "OrthoFinder");
+        ANALYSIS_NAMES.put("OrthoInspector", "OrthoInspector");
+        ANALYSIS_NAMES.put("OrthoMCL", "OrthoMCL");
+        ANALYSIS_NAMES.put("Panther", "PANTHER");
+        ANALYSIS_NAMES.put("PhylomeDB", "PhylomeDB");
+        ANALYSIS_NAMES.put("SonicParanoid", "SonicParanoid");
+        ANALYSIS_NAMES.put("TreeFam", "TreeFam");
+    }
+
+    /** One Gene_info/Ortholog or Paralog entry of a C. elegans gene, held until the Gene source is read. */
+    private static final class HomologueLink {
+        final String geneId;
+        final String homologueId;
+        final String type;
+        final String[] analyses;
+
+        HomologueLink(String geneId, String homologueId, String type, String[] analyses) {
+            this.geneId = geneId;
+            this.homologueId = homologueId;
+            this.type = type;
+            this.analyses = analyses;
+        }
+    }
+
+    private final List<HomologueLink> homologueLinks = new ArrayList<HomologueLink>();
+    /** Gene objects read from this source: the only genes a Homologue may point at. */
+    private final Set<String> loadedGeneIds = new HashSet<String>();
+    private final Map<String, Item> evidenceByAnalysis = new HashMap<String, Item>();
+    private int homologuesStored = 0;
+    private int homologuesDroppedUnloaded = 0;
+
+    /**
+     * Notes the Ortholog and Paralog entries of a C. elegans gene. WormBase lists them in both
+     * directions, so the other-species genes already carry the reverse entries; only the C. elegans
+     * side is turned into Homologue items. Self links and tier 3 genes are skipped.
+     */
+    private void collectHomologues(Document doc, String geneId) throws Exception {
+        loadedGeneIds.add(geneId);
+        String species = alleleXPath.evaluate("/Gene/Identity/Species/Species/text()[1]", doc).trim();
+        if (!ELEGANS.equals(species) || TIER3_GENE.matcher(geneId).matches()) {
+            return;
+        }
+        collectHomologues(doc, geneId, "Ortholog", "orthologue");
+        collectHomologues(doc, geneId, "Paralog", "paralogue");
+    }
+
+    private void collectHomologues(Document doc, String geneId, String tag, String type)
+            throws Exception {
+        NodeList entries = (NodeList) alleleXPath.evaluate(
+                "/Gene/Gene_info/" + tag + "/Gene", doc, XPathConstants.NODESET);
+        for (int i = 0; i < entries.getLength(); i++) {
+            Node entry = entries.item(i);
+            Node first = entry.getFirstChild();
+            String targetId = first == null ? "" : first.getTextContent().trim();
+            if (targetId.isEmpty() || targetId.equals(geneId) || TIER3_GENE.matcher(targetId).matches()) {
+                continue;
+            }
+            Set<String> analyses = new LinkedHashSet<String>();
+            for (Node species = entry.getFirstChild(); species != null; species = species.getNextSibling()) {
+                if (!isElement(species, "Species")) {
+                    continue;
+                }
+                for (Node from = species.getFirstChild(); from != null; from = from.getNextSibling()) {
+                    if (!isElement(from, "From_analysis")) {
+                        continue;
+                    }
+                    for (Node a = from.getFirstChild(); a != null; a = a.getNextSibling()) {
+                        String analysis = isElement(a, "Analysis") ? a.getTextContent().trim() : "";
+                        if (!analysis.isEmpty()) {
+                            analyses.add(analysis);
+                        }
+                    }
+                }
+            }
+            homologueLinks.add(new HomologueLink(geneId, targetId, type,
+                    analyses.toArray(new String[analyses.size()])));
+        }
+    }
+
+    private static boolean isElement(Node node, String name) {
+        return node.getNodeType() == Node.ELEMENT_NODE && name.equals(((Element) node).getTagName());
+    }
+
+    /**
+     * Stores one Homologue per collected link whose target is a Gene of this source. A target outside
+     * the source would become a Gene without organism. Evidence is one OrthologueEvidence per analysis,
+     * shared by all Homologues of that analysis (as the Panther source does).
+     */
+    private void storeHomologues() throws Exception {
+        for (HomologueLink link : homologueLinks) {
+            if (!loadedGeneIds.contains(link.homologueId)) {
+                homologuesDroppedUnloaded++;
+                continue;
+            }
+            Item homologue = createItem("Homologue");
+            homologue.setAttribute("type", link.type);
+            homologue.setReference("gene", getRefItem("Gene", link.geneId).getIdentifier());
+            homologue.setReference("homologue", getRefItem("Gene", link.homologueId).getIdentifier());
+            homologue.addToCollection("dataSets", getHomologueDataSet());
+            for (String analysis : link.analyses) {
+                homologue.addToCollection("evidence", getEvidence(analysis).getIdentifier());
+            }
+            store(homologue);
+            homologuesStored++;
+        }
+        homologueLinks.clear();
+        for (Item evidence : evidenceByAnalysis.values()) {
+            store(evidence);
+        }
+        wmd.log("Homologues stored: " + homologuesStored + ", dropped (target not in Gene source): "
+                + homologuesDroppedUnloaded);
+    }
+
+    private String homologueDataSet = null;
+
+    private String getHomologueDataSet() {
+        if (homologueDataSet == null) {
+            homologueDataSet = getDataSet("WormBase orthologue and paralogue predictions",
+                    getDataSource(DATA_SOURCE_NAME));
+        }
+        return homologueDataSet;
+    }
+
+    private Item getEvidence(String analysis) throws Exception {
+        Item evidence = evidenceByAnalysis.get(analysis);
+        if (evidence == null) {
+            Item code = getRefItem("OrthologueEvidenceCode", analysis);
+            String name = ANALYSIS_NAMES.get(analysis);
+            code.setAttribute("name", name == null ? analysis : name);
+            evidence = createItem("OrthologueEvidence");
+            evidence.setReference("evidenceCode", code.getIdentifier());
+            evidenceByAnalysis.put(analysis, evidence);
+        }
+        return evidence;
     }
 }
