@@ -95,13 +95,14 @@ public class FileParser {
 			return null;
 		}
 		
-		String resultLine = "";
-		String separator = "";
+		// StringBuilder: repeated String concatenation is quadratic, and Gene objects
+		// run to thousands of lines
+		StringBuilder resultLine = new StringBuilder();
 		for(int i=0; i<lines.length; i++){
-		    resultLine = resultLine + separator + lines[i];  
+		    resultLine.append(lines[i]);
 		}
 		
-		return resultLine;
+		return resultLine.toString();
 	}
 	
 	/**

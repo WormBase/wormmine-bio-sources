@@ -330,4 +330,9 @@ primaryIdentifier" type="java.lang.String"/>
         <attribute name="polyphenScore" type="java.lang.Double" />
         <attribute name="polyphenPrediction" type="java.lang.String" />
     </class>
+    <!-- Synonym.type: the alias kind (Other_name, Molecular_name, ...), set by synonym.<type> mapping lines.
+         Not part of the core model. The mine key is Synonym (subject, value), so type does not split items. -->
+    <class name="Synonym" is-interface="true">
+        <attribute name="type" type="java.lang.String" />
+    </class>
 </classes>

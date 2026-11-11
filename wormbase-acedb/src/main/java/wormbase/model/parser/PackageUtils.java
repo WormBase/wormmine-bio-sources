@@ -6,6 +6,7 @@ package wormbase.model.parser;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -77,17 +78,34 @@ public class PackageUtils {
 	 * @throws Exception 
 	 */
 	public static String sanitizeXMLTags(String xml) throws Exception{
-		String repairedXML = xml;
-		
-		
+		// CDATA sections are already valid XML. They are set aside while the rest is repaired,
+		// otherwise their '&' and '<' are escaped and the text keeps a literal "<![CDATA[...]]>"
+		// wrapper (21,259 RNAi objects have a bare '&' in "Gene&RNAID" outside any CDATA).
+		List<String> cdataSections = new ArrayList<String>();
+		Matcher cdata = CDATA_SECTION.matcher(xml);
+		StringBuffer withoutCdata = new StringBuffer();
+		while(cdata.find()){
+			cdataSections.add(cdata.group());
+			cdata.appendReplacement(withoutCdata, Matcher.quoteReplacement(
+					CDATA_MARK + (cdataSections.size() - 1) + CDATA_MARK_END));
+		}
+		cdata.appendTail(withoutCdata);
+
+		String repairedXML = withoutCdata.toString();
 		repairedXML = replaceAmpersands(repairedXML);
 		repairedXML = replaceAngleBrackets(repairedXML);
 		repairedXML = replaceXMLNumberTags(repairedXML);
-		
-		
-		
+
+		for(int i = 0; i < cdataSections.size(); i++){
+			repairedXML = repairedXML.replace(CDATA_MARK + i + CDATA_MARK_END, cdataSections.get(i));
+		}
 		return repairedXML;
 	}
+
+	private static final Pattern CDATA_SECTION = Pattern.compile("<!\\[CDATA\\[.*?\\]\\]>", Pattern.DOTALL);
+	// control characters cannot occur in the dumps, so they cannot collide with data
+	private static final String CDATA_MARK = "\u0001";
+	private static final String CDATA_MARK_END = "\u0002";
 	
 	private static String replaceXMLNumberTags(String xml){
 		HashMap<Integer, String> numberMap = new HashMap<Integer, String>();

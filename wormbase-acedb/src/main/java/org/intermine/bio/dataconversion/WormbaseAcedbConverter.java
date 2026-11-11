@@ -14,9 +14,15 @@ import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.Reader;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.Map.Entry;
 import java.util.Properties;
 import java.util.regex.Matcher;
@@ -57,6 +63,25 @@ import wormbase.model.parser.WMDebug;
  * type casting allowed
  * (Phenotype)parents		= /XPATH/...
  *
+ * Prefixed keys apply to every class and are handled after the plain fields of an object are set:
+ *
+ * synonym.TYPE = /XPATH/...
+ * one Synonym(value, type=TYPE, subject) per distinct node text; values equal to the item's
+ * symbol, primaryIdentifier or name, and values already emitted for the object, are skipped
+ *
+ * xref.SOURCE = /XPATH/...
+ * xrefprefix.SOURCE = text put in front of every identifier (optional, default none)
+ * one CrossReference(identifier, source=DataSource SOURCE, subject) per distinct node text
+ *
+ * join.FIELD = /XPATH/...
+ * joinsep.FIELD = separator (optional, default " | ")
+ * all distinct node texts joined into the attribute FIELD, in document order
+ *
+ * Properties keys end at the first unescaped space, so write a source name with a space as
+ * xref.NCBI\ Gene. Several XPaths for one TYPE or SOURCE are combined with the XPath union
+ * operator. Properties iteration order is unspecified, so prefixed mappings are applied in
+ * sorted key order: when two synonym types share a value, the alphabetically first type wins.
+ *
  * @author
  */
 public class WormbaseAcedbConverter extends BioFileConverter
@@ -81,6 +106,15 @@ public class WormbaseAcedbConverter extends BioFileConverter
 
 	private HashMap<String, String> keyMapping; // the primary key for each class
 
+	private static final String SYNONYM_KEY = "synonym";
+	private static final String XREF_KEY = "xref";
+	private static final String JOIN_KEY = "join";
+	private static final String JOIN_SEPARATOR_KEY = "joinsep";
+	private static final String XREF_IDENTIFIER_PREFIX_KEY = "xrefprefix";
+	private static final String DEFAULT_JOIN_SEPARATOR = " | ";
+	/** Attributes whose value is a synonym of the object itself, never stored as a Synonym. */
+	private static final String[] NAME_FIELDS = {"symbol", "primaryIdentifier", "name"};
+
     /**
      * Constructor
      * @param writer the ItemWriter used to handle the resultant items
@@ -90,7 +124,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
         super(writer, _model, DATA_SOURCE_NAME, DATASET_TITLE);
 
         wmd = new WMDebug();
-        //wmd.off(); // turn on for debug output // TODO toggle switch
+        wmd.off(); // switched on by the debug source property (setDebug)
 
         wmd.debug("Constructor called");
 
@@ -144,6 +178,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
 
         // Get enumerator of InterMine datapaths to map (ex: primaryIdentifier)
         Enumeration<Object> dataPathEnum = dataMapping.keys();
+        List<PrefixedMapping> prefixedMappings = new ArrayList<PrefixedMapping>();
 
     	wmd.debug("=== Mapping file entries ===");
         String rawPropKey;
@@ -164,6 +199,16 @@ public class WormbaseAcedbConverter extends BioFileConverter
         	String xpathQuery = dataMapping.getProperty(rawPropKey); // ex: "/Transcript/text()[1]"
 			wmd.debug(xpathQuery);
 
+			if (rawPropKey.startsWith(JOIN_SEPARATOR_KEY + ".")
+					|| rawPropKey.startsWith(XREF_IDENTIFIER_PREFIX_KEY + ".")) {
+				continue; // read by the join.<field> or xref.<source> mapping
+			}
+			PrefixedMapping prefixed = parsePrefixedMapping(rawPropKey, xpath.compile(xpathQuery));
+			if (prefixed != null) {
+				prefixedMappings.add(prefixed);
+				continue;
+			}
+
 
 
         	// The XPath object compiles the XPath expression
@@ -181,6 +226,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
         }
     	wmd.debug("=== ==================== ===");
 
+        Collections.sort(prefixedMappings);
         Pattern strB4Dot = Pattern.compile("(.*?)\\.(.*)");
 
     	// foreach XML string
@@ -427,6 +473,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
 	        	throw new Exception(getClassPIDField(classCD.getSimpleName())+
 	        			" set as class ID but not defined. Record ending at line:"+fp.getCurrentLine());
 	        }
+	        applyPrefixedMappings(doc, item, prefixedMappings);
 	        wmd.debug("Storing "+currentClass+" with ID:"+ID);
 //	        store(item);
 
@@ -658,6 +705,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
     		wmd.on();
     		wmd.log("debug: on");
     	}else{
+    		wmd.off();
     		wmd.log("debug: off");
     	}
     }
@@ -676,6 +724,181 @@ public class WormbaseAcedbConverter extends BioFileConverter
     // } Paulo Nuin 2016
 
  
+    // ---- Generic synonym.*, xref.* and join.* mappings ----
+
+    private enum MappingKind { SYNONYM, XREF, JOIN }
+
+    /** A synonym.*, xref.* or join.* mapping line with its compiled XPath. */
+    private static final class PrefixedMapping implements Comparable<PrefixedMapping> {
+        final String rawKey;
+        final MappingKind kind;
+        /** Synonym type, DataSource name or attribute name. */
+        final String argument;
+        final XPathExpression expression;
+        /** join.*: separator between values; xref.*: text put in front of each identifier. */
+        final String option;
+
+        PrefixedMapping(String rawKey, MappingKind kind, String argument,
+                XPathExpression expression, String option) {
+            this.rawKey = rawKey;
+            this.kind = kind;
+            this.argument = argument;
+            this.expression = expression;
+            this.option = option;
+        }
+
+        public int compareTo(PrefixedMapping other) {
+            return rawKey.compareTo(other.rawKey);
+        }
+    }
+
+    /**
+     * Returns the parsed mapping if the key starts with synonym., xref. or join., else null.
+     * Validates the target against the model so a bad mapping line fails at startup.
+     */
+    private PrefixedMapping parsePrefixedMapping(String rawKey, XPathExpression expression)
+            throws Exception {
+        int dot = rawKey.indexOf('.');
+        if (dot < 0) {
+            return null;
+        }
+        String prefix = rawKey.substring(0, dot);
+        String argument = rawKey.substring(dot + 1);
+        MappingKind kind;
+        if (SYNONYM_KEY.equals(prefix)) {
+            kind = MappingKind.SYNONYM;
+            requireBioEntity(rawKey);
+        } else if (XREF_KEY.equals(prefix)) {
+            kind = MappingKind.XREF;
+            requireBioEntity(rawKey);
+        } else if (JOIN_KEY.equals(prefix)) {
+            kind = MappingKind.JOIN;
+            FieldDescriptor fd = classCD.getFieldDescriptorByName(argument);
+            if (fd == null || !fd.isAttribute()) {
+                throw new Exception(rawKey + ": " + classCD.getName() + "." + argument
+                        + " is not an attribute in the model");
+            }
+        } else {
+            return null;
+        }
+        if (argument.trim().isEmpty()) {
+            throw new Exception(rawKey + ": missing name after '" + prefix + ".'");
+        }
+        String option = null;
+        if (kind == MappingKind.JOIN) {
+            option = dataMapping.getProperty(JOIN_SEPARATOR_KEY + "." + argument,
+                    DEFAULT_JOIN_SEPARATOR);
+        } else if (kind == MappingKind.XREF) {
+            option = dataMapping.getProperty(XREF_IDENTIFIER_PREFIX_KEY + "." + argument, "");
+        }
+        return new PrefixedMapping(rawKey, kind, argument, expression, option);
+    }
+
+    /** Synonym.subject and CrossReference.subject point to a BioEntity. */
+    private void requireBioEntity(String rawKey) throws Exception {
+        for (ClassDescriptor cd : classCD.getAllSuperDescriptors()) {
+            if ("BioEntity".equals(cd.getSimpleName())) {
+                return;
+            }
+        }
+        throw new Exception(rawKey + ": " + classCD.getName()
+                + " is not a BioEntity, so it cannot be the subject of a Synonym or CrossReference");
+    }
+
+    /**
+     * Applies the synonym.*, xref.* and join.* mappings to a populated item. Synonyms and
+     * cross references are stored at once; join values are set as attributes.
+     */
+    private void applyPrefixedMappings(Document doc, Item item, List<PrefixedMapping> mappings)
+            throws Exception {
+        if (mappings.isEmpty()) {
+            return;
+        }
+        Set<String> ownNames = new HashSet<String>();
+        for (String field : NAME_FIELDS) {
+            if (classCD.getFieldDescriptorByName(field) != null && item.getAttribute(field) != null) {
+                ownNames.add(item.getAttribute(field).getValue());
+            }
+        }
+        Set<String> seenSynonyms = new HashSet<String>();
+        Set<String> seenXrefs = new HashSet<String>();
+        for (PrefixedMapping mapping : mappings) {
+            List<String> texts = nodeTexts(mapping.expression, doc);
+            switch (mapping.kind) {
+            case SYNONYM:
+                for (String value : texts) {
+                    if (!ownNames.contains(value) && seenSynonyms.add(value)) {
+                        storeSynonym(item, mapping.argument, value);
+                    }
+                }
+                break;
+            case XREF:
+                for (String text : texts) {
+                    String identifier = mapping.option + text;
+                    if (seenXrefs.add(mapping.argument + '\t' + identifier)) {
+                        storeCrossReference(item, mapping.argument, identifier);
+                    }
+                }
+                break;
+            default:
+                if (!texts.isEmpty()) {
+                    item.setAttribute(mapping.argument,
+                            StringUtils.join(new LinkedHashSet<String>(texts), mapping.option));
+                }
+            }
+        }
+    }
+
+    /** Trimmed, non-empty texts of the nodes the expression selects, in document order. */
+    private List<String> nodeTexts(XPathExpression expression, Document doc) throws Exception {
+        NodeList nodes = (NodeList) expression.evaluate(doc, XPathConstants.NODESET);
+        List<String> texts = new ArrayList<String>(nodes.getLength());
+        for (int i = 0; i < nodes.getLength(); i++) {
+            String text = ownText(nodes.item(i));
+            text = StringUtils.strip(text);
+            if (!text.isEmpty()) {
+                texts.add(text);
+            }
+        }
+        return texts;
+    }
+
+    /**
+     * The node's own text: its direct text and CDATA children, without the text of child elements
+     * (evidence blocks hang below the value in the AceDB XML). Select the leaf element that holds
+     * the value; a container element that has no text of its own gives an empty string.
+     */
+    private static String ownText(Node node) {
+        if (node.getNodeType() != Node.ELEMENT_NODE) {
+            return node.getTextContent();
+        }
+        StringBuilder own = new StringBuilder();
+        for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+            short type = child.getNodeType();
+            if (type == Node.TEXT_NODE || type == Node.CDATA_SECTION_NODE) {
+                own.append(child.getNodeValue());
+            }
+        }
+        return own.toString();
+    }
+
+    private void storeSynonym(Item subject, String type, String value) throws Exception {
+        Item synonym = createItem("Synonym");
+        synonym.setAttribute("value", value);
+        synonym.setAttribute("type", type);
+        synonym.setReference("subject", subject);
+        store(synonym);
+    }
+
+    private void storeCrossReference(Item subject, String sourceName, String identifier)
+            throws Exception {
+        Item xref = createItem("CrossReference");
+        xref.setAttribute("identifier", identifier);
+        xref.setReference("source", getDataSource(sourceName));
+        xref.setReference("subject", subject);
+        store(xref);
+    }
+
     // ---- Allele: fields derived from HGVSg, and one AlleleTranscriptEffect per affected transcript ----
 
     private static final String ELEGANS = "Caenorhabditis elegans";
