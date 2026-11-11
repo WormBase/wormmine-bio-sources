@@ -335,18 +335,18 @@ primaryIdentifier" type="java.lang.String"/>
         <attribute name="polyphenPrediction" type="java.lang.String" />
     </class>
 
-    <!-- One row per Variation/Description/Phenotype/Phenotype (notObserved = false) and
-         Phenotype_not_observed/Phenotype (notObserved = true) block, created by the converter.
+    <!-- One row per Variation/Description/Phenotype/Phenotype (observed = true) and
+         Phenotype_not_observed/Phenotype (observed = false) block, created by the converter.
          The qualifiers belong to that single allele-phenotype pair. Multi-valued tags are joined with ", ". -->
     <class name="AllelePhenotypeAnnotation" is-interface="true">
         <reference name="allele" referenced-type="Allele" reverse-reference="phenotypeAnnotations" />
         <reference name="phenotype" referenced-type="Phenotype" reverse-reference="alleleAnnotations" />
-        <attribute name="notObserved" type="java.lang.Boolean" />
+        <attribute name="observed" type="java.lang.Boolean" />
         <!-- Null, Hypomorph_reduction_of_function, Hypermorph_gain_of_function, ... -->
         <attribute name="variationEffect" type="java.lang.String" />
-        <!-- Recessive, Dominant, Semi_dominant, Haplo_insufficient, Paternal -->
+        <!-- Recessive, Dominant, Semi_dominant, Haplo_insufficient -->
         <attribute name="dominance" type="java.lang.String" />
-        <!-- Complete, High, Incomplete, Low, Range -->
+        <!-- Complete, High, Incomplete, Low; the Range tag is not listed, its bounds are in penetranceMin/Max -->
         <attribute name="penetrance" type="java.lang.String" />
         <!-- bounds of the first Penetrance/Range -->
         <attribute name="penetranceMin" type="java.lang.Integer" />
@@ -355,6 +355,8 @@ primaryIdentifier" type="java.lang.String"/>
         <attribute name="temperatureSensitive" type="java.lang.String" />
         <!-- Strictly_maternal, With_maternal_effect, or Maternal when the tag has no sub-tag -->
         <attribute name="maternalEffect" type="java.lang.String" />
+        <!-- Paternal when the block has the Paternal tag -->
+        <attribute name="paternalEffect" type="java.lang.String" />
         <!-- ES0_Impossible_to_score ... ES3_Easy_to_score -->
         <attribute name="easeOfScoring" type="java.lang.String" />
         <!-- Remark/Text, repeats removed, joined with a line feed -->
@@ -373,7 +375,7 @@ primaryIdentifier" type="java.lang.String"/>
         <reference name="phenotype" referenced-type="Phenotype" reverse-reference="rnaiAnnotations" />
         <attribute name="observed" type="java.lang.Boolean" />
         <attribute name="remark" type="java.lang.String" />
-        <!-- Complete, High, Incomplete, Low, Range -->
+        <!-- Complete, High, Incomplete, Low; the Range tag is not listed, its bounds are in penetranceMin/Max -->
         <attribute name="penetrance" type="java.lang.String" />
         <!-- bounds of the first Penetrance/Range -->
         <attribute name="penetranceMin" type="java.lang.Integer" />

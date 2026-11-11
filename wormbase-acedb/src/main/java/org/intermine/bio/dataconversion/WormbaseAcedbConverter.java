@@ -27,9 +27,9 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Map.Entry;
 import java.util.Properties;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -863,7 +863,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
         {"Molecule_affected", "Molecule", "Molecule", "molecule"},
     };
     private static final String[] DOMINANCE_TAGS =
-        {"Dominant", "Recessive", "Semi_dominant", "Haplo_insufficient", "Paternal"};
+        {"Dominant", "Recessive", "Semi_dominant", "Haplo_insufficient"};
     private static final String[] MATERNAL_TAGS = {"Strictly_maternal", "With_maternal_effect"};
 
     private final XPathExpression xAlleleObserved = compile("/Variation/Description/Phenotype/Phenotype");
@@ -937,11 +937,25 @@ public class WormbaseAcedbConverter extends BioFileConverter
         return StringUtils.join(found, ", ");
     }
 
+    /** Tag names of the child elements of the nodes except the excluded ones, without repeats. */
+    private static String childNamesExcept(List<Node> nodes, String... excluded) {
+        List<String> skip = Arrays.asList(excluded);
+        Set<String> found = new LinkedHashSet<String>();
+        for (Node n : nodes) {
+            for (Node child : children(n)) {
+                if (!skip.contains(child.getNodeName())) {
+                    found.add(child.getNodeName());
+                }
+            }
+        }
+        return StringUtils.join(found, ", ");
+    }
+
     /**
      * Own text of a free-text tag, with the evidence children (Paper_evidence, Curator_confirmed ...)
      * left out. The inline markup elements sub and sup keep their text. White space is collapsed.
      */
-    static String ownText(Node node) {
+    private static String ownText(Node node) {
         StringBuilder text = new StringBuilder();
         for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
             short type = child.getNodeType();
@@ -990,13 +1004,14 @@ public class WormbaseAcedbConverter extends BioFileConverter
     }
 
     /**
-     * Qualifiers that Variation and RNAi phenotype blocks have in common: remark, penetrance (tag
-     * names, plus the bounds of the first Range) and temperature sensitivity.
+     * Qualifiers that Variation and RNAi phenotype blocks have in common: remark, penetrance (the
+     * level tags Complete, High, Incomplete and Low; the bounds of the first Range go to
+     * penetranceMin and penetranceMax) and temperature sensitivity.
      */
     private void setCommonQualifiers(Item annotation, Node block) {
         setIfNotEmpty(annotation, "remark", ownTexts(path(block, "Remark", "Text"), "\n"));
         List<Node> penetrance = path(block, "Penetrance");
-        setIfNotEmpty(annotation, "penetrance", childNames(penetrance));
+        setIfNotEmpty(annotation, "penetrance", childNamesExcept(penetrance, "Range"));
         Node range = first(path(block, "Penetrance", "Range", "Int"));
         if (range != null) {
             setInteger(annotation, "penetranceMin", range);
@@ -1013,11 +1028,11 @@ public class WormbaseAcedbConverter extends BioFileConverter
      * Evidence papers are kept as WBPaper ids in a string until the Paper source is loaded.
      */
     private void addAllelePhenotypeAnnotations(Document doc, Item allele) throws Exception {
-        storeAlleleBlocks(allele, select(xAlleleObserved, doc), false);
-        storeAlleleBlocks(allele, select(xAlleleNotObserved, doc), true);
+        storeAlleleBlocks(allele, select(xAlleleObserved, doc), true);
+        storeAlleleBlocks(allele, select(xAlleleNotObserved, doc), false);
     }
 
-    private void storeAlleleBlocks(Item allele, List<Node> blocks, boolean notObserved) throws Exception {
+    private void storeAlleleBlocks(Item allele, List<Node> blocks, boolean observed) throws Exception {
         for (Node block : blocks) {
             String phenotypeId = value(block);
             if (phenotypeId.isEmpty()) {
@@ -1027,11 +1042,12 @@ public class WormbaseAcedbConverter extends BioFileConverter
             Item annotation = createItem("AllelePhenotypeAnnotation");
             annotation.setReference("allele", allele.getIdentifier());
             annotation.setReference("phenotype", getRefItem("Phenotype", phenotypeId).getIdentifier());
-            annotation.setAttribute("notObserved", String.valueOf(notObserved));
+            annotation.setAttribute("observed", String.valueOf(observed));
             setCommonQualifiers(annotation, block);
             setIfNotEmpty(annotation, "variationEffect", childNames(path(block, "Variation_effect")));
             setIfNotEmpty(annotation, "dominance", childNames(Collections.singletonList(block), DOMINANCE_TAGS));
             setIfNotEmpty(annotation, "maternalEffect", maternalEffect(block));
+            setIfNotEmpty(annotation, "paternalEffect", path(block, "Paternal").isEmpty() ? "" : "Paternal");
             setIfNotEmpty(annotation, "easeOfScoring", childNames(path(block, "Ease_of_scoring")));
             setIfNotEmpty(annotation, "assayGenotype", ownTexts(path(block, "Phenotype_assay", "Genotype", "Text"), "; "));
             setIfNotEmpty(annotation, "assayTemperature",

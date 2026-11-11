@@ -51,16 +51,20 @@ phenotypesObserved.primaryIdentifier 	= /Variation/Description[1]/Phenotype[1]/P
 Besides the fields in the mapping file, the converter stores one item per phenotype block:
 
 - source.class Allele: one AllelePhenotypeAnnotation for every
-  /Variation/Description/Phenotype/Phenotype (notObserved = false) and
-  /Variation/Description/Phenotype_not_observed/Phenotype (notObserved = true) block.
+  /Variation/Description/Phenotype/Phenotype (observed = true) and
+  /Variation/Description/Phenotype_not_observed/Phenotype (observed = false) block.
   Fields: variationEffect, dominance, penetrance, penetranceMin, penetranceMax,
-  temperatureSensitive, maternalEffect, easeOfScoring, remark, assayGenotype, assayTemperature,
+  temperatureSensitive, maternalEffect, paternalEffect, easeOfScoring, remark, assayGenotype, assayTemperature,
   assayTreatment, papers (WBPaper ids as text until the Paper source is loaded).
 - source.class RNAi: one RNAiPhenotype for every /RNAi/Phenotype/Phenotype (observed = true) and
   /RNAi/Phenotype_not_observed/Phenotype (observed = false) block.
   Fields: remark, penetrance, penetranceMin, penetranceMax, quantity, quantityMax,
   quantityDescription, temperatureSensitive, molecules, equivalenceAnnotations (RNAiPhenotypeEQ,
   one per EQ_annotations entity and PATO term).
+
+penetrance holds the level tags (Complete, High, Incomplete, Low), not Range. Both classes use
+observed = true for Phenotype and false for Phenotype_not_observed. paternalEffect is "Paternal"
+when the block has that tag; the dominance field no longer carries it.
 
 Multi-valued tags are joined with ", ". Remarks and assay texts have white space collapsed, repeats
 removed, and are joined with a line feed (remark) or "; " (assay fields). Penetrance and quantity
