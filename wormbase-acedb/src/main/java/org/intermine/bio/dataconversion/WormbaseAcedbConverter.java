@@ -90,7 +90,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
         super(writer, _model, DATA_SOURCE_NAME, DATASET_TITLE);
 
         wmd = new WMDebug();
-        //wmd.off(); // turn on for debug output // TODO toggle switch
+        wmd.off(); // switched on by the debug source property (setDebug)
 
         wmd.debug("Constructor called");
 
@@ -658,6 +658,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
     		wmd.on();
     		wmd.log("debug: on");
     	}else{
+    		wmd.off();
     		wmd.log("debug: off");
     	}
     }
