@@ -13,10 +13,21 @@ package org.intermine.bio.dataconversion;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
+import java.io.IOException;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.Enumeration;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.Map.Entry;
 import java.util.Properties;
 import java.util.regex.Matcher;
@@ -25,6 +36,7 @@ import java.util.regex.Pattern;
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
 import javax.xml.xpath.XPathExpression;
+import javax.xml.xpath.XPathExpressionException;
 import javax.xml.xpath.XPathFactory;
 
 import org.apache.commons.lang.StringUtils;
@@ -432,6 +444,9 @@ public class WormbaseAcedbConverter extends BioFileConverter
 
 	        if ("Allele".equals(currentClass)) {
 	            addAlleleDerivedData(doc, item);
+	            addAllelePhenotypeAnnotations(doc, item);
+	        } else if ("RNAi".equals(currentClass)) {
+	            addRnaiPhenotypeAnnotations(doc, item);
 	        }
 
         	setRefItem(currentClass, ID, item);
@@ -456,6 +471,11 @@ public class WormbaseAcedbConverter extends BioFileConverter
 		if(rejectFilePath != null)
 			rejectsFW.close();
 
+        if (loadedTranscriptIds != null && "Allele".equals(currentClass)) {
+            System.out.println("AlleleTranscriptEffect: skipped " + skippedEffects
+                    + " effects on " + skippedTranscripts.size()
+                    + " transcripts that are not in the loaded Transcript set");
+        }
     }
 
     /**
@@ -686,6 +706,41 @@ public class WormbaseAcedbConverter extends BioFileConverter
     private final XPath alleleXPath = XPathFactory.newInstance().newXPath();
 
     /**
+     * Ids (as in the Transcript source, without the "Transcript:" prefix) of the transcripts that
+     * are loaded, or null when no transcript.ids.file is configured. When set, an
+     * AlleleTranscriptEffect is stored only for these transcripts: an effect on any other id would
+     * create a Transcript stub that has no gene, organism or sequence.
+     */
+    private Set<String> loadedTranscriptIds = null;
+    private int skippedEffects = 0;
+    private final Set<String> skippedTranscripts = new HashSet<String>();
+
+    /**
+     * Source property transcript.ids.file (optional): a text file with one Transcript id per line,
+     * for example built from the Transcript input with
+     * <pre>zcat Transcript.xml.gz | grep '^&lt;Transcript&gt;' | sed 's/^&lt;Transcript&gt;//; s/[[:space:]]*$//' | sort -u</pre>
+     * Only used by the Allele source. Without it every Variation/Affects/Transcript block gets an
+     * AlleleTranscriptEffect.
+     * @param transcriptIdsFile path of the id list
+     * @throws IOException if the file cannot be read
+     */
+    public void setTranscriptIdsFile(String transcriptIdsFile) throws IOException {
+        Set<String> ids = new HashSet<String>();
+        for (String line : Files.readAllLines(Paths.get(transcriptIdsFile), StandardCharsets.UTF_8)) {
+            String id = line.trim();
+            if (!id.isEmpty()) {
+                ids.add(id);
+            }
+        }
+        if (ids.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "transcript.ids.file " + transcriptIdsFile + " has no ids; every effect would be dropped");
+        }
+        loadedTranscriptIds = ids;
+        System.out.println("Loaded " + ids.size() + " transcript ids from " + transcriptIdsFile);
+    }
+
+    /**
      * Sets chromosome, start/end, change type and ref/alt from the WormBase HGVSg string, and
      * stores an AlleleTranscriptEffect for every Variation/Affects/Transcript block.
      * The HGVSg fields are set for C. elegans only: other species use other assemblies and
@@ -705,6 +760,11 @@ public class WormbaseAcedbConverter extends BioFileConverter
             Node first = tx.getFirstChild();
             String txId = first == null ? "" : first.getTextContent().trim();
             if (txId.isEmpty()) {
+                continue;
+            }
+            if (loadedTranscriptIds != null && !loadedTranscriptIds.contains(txId)) {
+                skippedEffects++;
+                skippedTranscripts.add(txId);
                 continue;
             }
             Item effect = createItem("AlleleTranscriptEffect");
@@ -787,5 +847,291 @@ public class WormbaseAcedbConverter extends BioFileConverter
                 wmd.debug("not a score for " + field + ": " + value);
             }
         }
+    }
+
+    // ---- Phenotype annotations: one item per Phenotype / Phenotype_not_observed block ----
+    //
+    // The blocks are selected with XPath. The qualifiers of a block are read by walking its child
+    // elements: about twenty XPath evaluations per block made this step four times slower than the
+    // rest of the source on the 355,141 RNAi blocks.
+
+    /** Entity tag in EQ_annotations, tag of the node that holds the id, referenced class, reference name. */
+    private static final String[][] EQ_ENTITIES = {
+        {"Anatomy_term", "Anatomy_term", "AnatomyTerm", "anatomyTerm"},
+        {"Life_stage", "Life_stage", "LifeStage", "lifeStage"},
+        {"GO_term", "GO_term", "GOTerm", "goTerm"},
+        {"Molecule_affected", "Molecule", "Molecule", "molecule"},
+    };
+    private static final String[] DOMINANCE_TAGS =
+        {"Dominant", "Recessive", "Semi_dominant", "Haplo_insufficient", "Paternal"};
+    private static final String[] MATERNAL_TAGS = {"Strictly_maternal", "With_maternal_effect"};
+
+    private final XPathExpression xAlleleObserved = compile("/Variation/Description/Phenotype/Phenotype");
+    private final XPathExpression xAlleleNotObserved =
+            compile("/Variation/Description/Phenotype_not_observed/Phenotype");
+    private final XPathExpression xRnaiObserved = compile("/RNAi/Phenotype/Phenotype");
+    private final XPathExpression xRnaiNotObserved = compile("/RNAi/Phenotype_not_observed/Phenotype");
+
+    private XPathExpression compile(String expression) {
+        try {
+            return alleleXPath.compile(expression);
+        } catch (XPathExpressionException e) {
+            throw new IllegalStateException("bad XPath " + expression, e);
+        }
+    }
+
+    private static List<Node> select(XPathExpression expression, Node context) throws XPathExpressionException {
+        NodeList list = (NodeList) expression.evaluate(context, XPathConstants.NODESET);
+        List<Node> result = new ArrayList<Node>(list.getLength());
+        for (int i = 0; i < list.getLength(); i++) {
+            result.add(list.item(i));
+        }
+        return result;
+    }
+
+    /** Child elements of the node with one of the given tag names (all child elements if none given). */
+    private static List<Node> children(Node node, String... names) {
+        List<Node> result = new ArrayList<Node>();
+        for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child.getNodeType() != Node.ELEMENT_NODE) {
+                continue;
+            }
+            if (names.length == 0 || Arrays.asList(names).contains(child.getNodeName())) {
+                result.add(child);
+            }
+        }
+        return result;
+    }
+
+    /** Elements reached from the node by following the tag names, one level per name. */
+    private static List<Node> path(Node node, String... names) {
+        List<Node> level = Collections.singletonList(node);
+        for (String name : names) {
+            List<Node> next = new ArrayList<Node>();
+            for (Node n : level) {
+                next.addAll(children(n, name));
+            }
+            level = next;
+        }
+        return level;
+    }
+
+    /** The value of an AceDB tag: its first text node; its child elements are evidence and sub-tags. */
+    private static String value(Node node) {
+        for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+            if (child.getNodeType() == Node.TEXT_NODE || child.getNodeType() == Node.CDATA_SECTION_NODE) {
+                return child.getTextContent().trim();
+            }
+        }
+        return "";
+    }
+
+    /** Tag names of the child elements of the nodes (limited to the given names if any), without repeats. */
+    private static String childNames(List<Node> nodes, String... names) {
+        Set<String> found = new LinkedHashSet<String>();
+        for (Node n : nodes) {
+            for (Node child : children(n, names)) {
+                found.add(child.getNodeName());
+            }
+        }
+        return StringUtils.join(found, ", ");
+    }
+
+    /**
+     * Own text of a free-text tag, with the evidence children (Paper_evidence, Curator_confirmed ...)
+     * left out. The inline markup elements sub and sup keep their text. White space is collapsed.
+     */
+    static String ownText(Node node) {
+        StringBuilder text = new StringBuilder();
+        for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
+            short type = child.getNodeType();
+            if (type == Node.TEXT_NODE || type == Node.CDATA_SECTION_NODE
+                    || (type == Node.ELEMENT_NODE && ("sub".equals(child.getNodeName())
+                            || "sup".equals(child.getNodeName())))) {
+                text.append(child.getTextContent());
+            }
+        }
+        return text.toString().replaceAll("\\s+", " ").trim();
+    }
+
+    /** Own texts of the nodes, without empty values or repeats, joined by the separator. */
+    private static String ownTexts(List<Node> nodes, String separator) {
+        Set<String> texts = new LinkedHashSet<String>();
+        for (Node n : nodes) {
+            String text = ownText(n);
+            if (!text.isEmpty()) {
+                texts.add(text);
+            }
+        }
+        return StringUtils.join(texts, separator);
+    }
+
+    private static void setIfNotEmpty(Item item, String field, String value) {
+        if (value != null && !value.isEmpty()) {
+            item.setAttribute(field, value);
+        }
+    }
+
+    /** Sets an Integer attribute from the value of the node; anything but digits is reported and left unset. */
+    private void setInteger(Item item, String field, Node node) {
+        String value = node == null ? "" : value(node);
+        if (value.isEmpty()) {
+            return;
+        }
+        if (value.matches("\\d+")) {
+            item.setAttribute(field, value);
+        } else {
+            wmd.log("not an integer for " + field + ": " + value);
+        }
+    }
+
+    private static Node first(List<Node> nodes) {
+        return nodes.isEmpty() ? null : nodes.get(0);
+    }
+
+    /**
+     * Qualifiers that Variation and RNAi phenotype blocks have in common: remark, penetrance (tag
+     * names, plus the bounds of the first Range) and temperature sensitivity.
+     */
+    private void setCommonQualifiers(Item annotation, Node block) {
+        setIfNotEmpty(annotation, "remark", ownTexts(path(block, "Remark", "Text"), "\n"));
+        List<Node> penetrance = path(block, "Penetrance");
+        setIfNotEmpty(annotation, "penetrance", childNames(penetrance));
+        Node range = first(path(block, "Penetrance", "Range", "Int"));
+        if (range != null) {
+            setInteger(annotation, "penetranceMin", range);
+            setInteger(annotation, "penetranceMax", first(children(range, "Int")));
+        }
+        setIfNotEmpty(annotation, "temperatureSensitive", childNames(path(block, "Temperature_sensitive")));
+    }
+
+    /**
+     * Stores one AllelePhenotypeAnnotation for every Variation/Description/Phenotype/Phenotype and
+     * Variation/Description/Phenotype_not_observed/Phenotype block, linked to the allele and the
+     * Phenotype, with the qualifiers of that block. The flat Allele.phenotype and
+     * Allele.phenotypeNotObserved collections come from the mapping file and are unchanged.
+     * Evidence papers are kept as WBPaper ids in a string until the Paper source is loaded.
+     */
+    private void addAllelePhenotypeAnnotations(Document doc, Item allele) throws Exception {
+        storeAlleleBlocks(allele, select(xAlleleObserved, doc), false);
+        storeAlleleBlocks(allele, select(xAlleleNotObserved, doc), true);
+    }
+
+    private void storeAlleleBlocks(Item allele, List<Node> blocks, boolean notObserved) throws Exception {
+        for (Node block : blocks) {
+            String phenotypeId = value(block);
+            if (phenotypeId.isEmpty()) {
+                wmd.log("phenotype block without id on " + allele.getIdentifier() + ", skipped");
+                continue;
+            }
+            Item annotation = createItem("AllelePhenotypeAnnotation");
+            annotation.setReference("allele", allele.getIdentifier());
+            annotation.setReference("phenotype", getRefItem("Phenotype", phenotypeId).getIdentifier());
+            annotation.setAttribute("notObserved", String.valueOf(notObserved));
+            setCommonQualifiers(annotation, block);
+            setIfNotEmpty(annotation, "variationEffect", childNames(path(block, "Variation_effect")));
+            setIfNotEmpty(annotation, "dominance", childNames(Collections.singletonList(block), DOMINANCE_TAGS));
+            setIfNotEmpty(annotation, "maternalEffect", maternalEffect(block));
+            setIfNotEmpty(annotation, "easeOfScoring", childNames(path(block, "Ease_of_scoring")));
+            setIfNotEmpty(annotation, "assayGenotype", ownTexts(path(block, "Phenotype_assay", "Genotype", "Text"), "; "));
+            setIfNotEmpty(annotation, "assayTemperature",
+                    ownTexts(path(block, "Phenotype_assay", "Temperature", "Text"), "; "));
+            setIfNotEmpty(annotation, "assayTreatment", ownTexts(path(block, "Phenotype_assay", "Treatment", "Text"), "; "));
+            setIfNotEmpty(annotation, "papers", paperIds(block));
+            store(annotation);
+        }
+    }
+
+    /** Strictly_maternal or With_maternal_effect when given, else Maternal when the tag has no sub-tag. */
+    private static String maternalEffect(Node block) {
+        List<Node> maternal = path(block, "Maternal");
+        String kinds = childNames(maternal, MATERNAL_TAGS);
+        return kinds.isEmpty() && !maternal.isEmpty() ? "Maternal" : kinds;
+    }
+
+    /** WBPaper ids cited directly on the block (not on its qualifiers), without repeats. */
+    private static String paperIds(Node block) {
+        Set<String> ids = new LinkedHashSet<String>();
+        for (Node paper : path(block, "Paper_evidence", "Paper")) {
+            String id = value(paper);
+            if (!id.isEmpty()) {
+                ids.add(id);
+            }
+        }
+        return StringUtils.join(ids, ", ");
+    }
+
+    /**
+     * Stores one RNAiPhenotype for every RNAi/Phenotype/Phenotype and RNAi/Phenotype_not_observed/Phenotype
+     * block, with penetrance, quantity, the affecting molecules and the EQ annotations (one
+     * RNAiPhenotypeEQ per entity and PATO quality). The flat phenotypesObserved and
+     * phenotypesNotObserved collections come from the mapping file and are unchanged.
+     */
+    private void addRnaiPhenotypeAnnotations(Document doc, Item rnai) throws Exception {
+        storeRnaiBlocks(rnai, select(xRnaiObserved, doc), true);
+        storeRnaiBlocks(rnai, select(xRnaiNotObserved, doc), false);
+    }
+
+    private void storeRnaiBlocks(Item rnai, List<Node> blocks, boolean observed) throws Exception {
+        for (Node block : blocks) {
+            String phenotypeId = value(block);
+            if (phenotypeId.isEmpty()) {
+                wmd.log("phenotype block without id on " + rnai.getIdentifier() + ", skipped");
+                continue;
+            }
+            Item annotation = createItem("RNAiPhenotype");
+            annotation.setReference("rnai", rnai.getIdentifier());
+            annotation.setReference("phenotype", getRefItem("Phenotype", phenotypeId).getIdentifier());
+            annotation.setAttribute("observed", String.valueOf(observed));
+            setCommonQualifiers(annotation, block);
+            Node quantity = first(path(block, "Quantity", "Int"));
+            if (quantity != null) {
+                setInteger(annotation, "quantity", quantity);
+                setInteger(annotation, "quantityMax", first(children(quantity, "Int")));
+            }
+            setIfNotEmpty(annotation, "quantityDescription", ownTexts(path(block, "Quantity_description", "Text"), "\n"));
+            for (Node molecule : path(block, "Affected_by", "Molecule", "Molecule")) {
+                String id = value(molecule);
+                if (!id.isEmpty()) {
+                    annotation.addToCollection("molecules", getRefItem("Molecule", id));
+                }
+            }
+            for (Item eq : equivalenceAnnotations(block)) {
+                annotation.addToCollection("equivalenceAnnotations", eq);
+                store(eq);
+            }
+            store(annotation);
+        }
+    }
+
+    /** One RNAiPhenotypeEQ per EQ_annotations entity and PATO term; the quality is left out if there is none. */
+    private List<Item> equivalenceAnnotations(Node block) throws Exception {
+        List<Item> items = new ArrayList<Item>();
+        for (String[] entityType : EQ_ENTITIES) {
+            for (Node entity : path(block, "EQ_annotations", entityType[0], entityType[1])) {
+                String id = value(entity);
+                if (id.isEmpty()) {
+                    continue;
+                }
+                String entityItemId = getRefItem(entityType[2], id).getIdentifier();
+                Set<String> qualities = new LinkedHashSet<String>();
+                for (Node patoTerm : children(entity, "PATO_term")) {
+                    String pato = value(patoTerm);
+                    if (!pato.isEmpty()) {
+                        qualities.add(pato);
+                    }
+                }
+                if (qualities.isEmpty()) {
+                    qualities.add("");
+                }
+                for (String pato : qualities) {
+                    Item eq = createItem("RNAiPhenotypeEQ");
+                    eq.setReference(entityType[3], entityItemId);
+                    setIfNotEmpty(eq, "patoTerm", pato);
+                    items.add(eq);
+                }
+            }
+        }
+        return items;
     }
 }
