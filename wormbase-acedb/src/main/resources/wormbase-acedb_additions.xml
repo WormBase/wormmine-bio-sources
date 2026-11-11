@@ -43,6 +43,7 @@
 
 
     <class name="Transcript" is-interface="true">
+        <collection name="alleleEffects" referenced-type="AlleleTranscriptEffect" reverse-reference="transcript" />
         <attribute name="method" type="java.lang.String"/>
         <collection name="affectedByAlleles" referenced-type="Allele" reverse-reference="affectsTranscripts" />
         <collection name="RNAis" referenced-type="RNAi" reverse-reference="inhibitsTranscript"/>
@@ -79,6 +80,14 @@
         <attribute name="flankingSequenceLeft" type="java.lang.String" />
         <attribute name="flankingSequenceRight" type="java.lang.String" />
         <attribute name="transposonFamily" type="java.lang.String" />
+        <!-- Derived from HGVSg by the converter (C. elegans only), genomic + strand, 1-based closed. -->
+        <attribute name="chromosome" type="java.lang.String" />
+        <attribute name="chromosomeStart" type="java.lang.Integer" />
+        <attribute name="chromosomeEnd" type="java.lang.Integer" />
+        <attribute name="genomicChangeType" type="java.lang.String" />
+        <attribute name="refAllele" type="java.lang.String" />
+        <attribute name="altAllele" type="java.lang.String" />
+        <collection name="transcriptEffects" referenced-type="AlleleTranscriptEffect" reverse-reference="allele" />
         <attribute name="naturalVariant" type="java.lang.String" />
         <attribute name="method" type="java.lang.String" />
         <attribute name="type" type="java.lang.String" />
@@ -301,4 +310,24 @@ primaryIdentifier" type="java.lang.String"/>
         <attribute name="name" type="java.lang.String"  />
     </class>
 -->
+    <!-- One VEP prediction per affected transcript (Variation/Affects/Transcript), created by the converter. -->
+    <class name="AlleleTranscriptEffect" is-interface="true">
+        <reference name="allele" referenced-type="Allele" reverse-reference="transcriptEffects" />
+        <reference name="transcript" referenced-type="Transcript" reverse-reference="alleleEffects" />
+        <attribute name="vepConsequence" type="java.lang.String" />
+        <attribute name="vepImpact" type="java.lang.String" />
+        <attribute name="hgvsc" type="java.lang.String" />
+        <attribute name="hgvsp" type="java.lang.String" />
+        <attribute name="aminoAcidChange" type="java.lang.String" />
+        <attribute name="codonChange" type="java.lang.String" />
+        <attribute name="cdnaPosition" type="java.lang.String" />
+        <attribute name="cdsPosition" type="java.lang.String" />
+        <attribute name="proteinPosition" type="java.lang.String" />
+        <attribute name="exonNumber" type="java.lang.String" />
+        <attribute name="intronNumber" type="java.lang.String" />
+        <attribute name="siftScore" type="java.lang.Double" />
+        <attribute name="siftPrediction" type="java.lang.String" />
+        <attribute name="polyphenScore" type="java.lang.Double" />
+        <attribute name="polyphenPrediction" type="java.lang.String" />
+    </class>
 </classes>

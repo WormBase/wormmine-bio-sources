@@ -430,6 +430,10 @@ public class WormbaseAcedbConverter extends BioFileConverter
 	        wmd.debug("Storing "+currentClass+" with ID:"+ID);
 //	        store(item);
 
+	        if ("Allele".equals(currentClass)) {
+	            addAlleleDerivedData(doc, item);
+	        }
+
         	setRefItem(currentClass, ID, item);
 
 	        // TODO remove in final build
@@ -671,4 +675,117 @@ public class WormbaseAcedbConverter extends BioFileConverter
     // 	hook.setDataSet(dataSetRefID);
     // } Paulo Nuin 2016
 
- }
+ 
+    // ---- Allele: fields derived from HGVSg, and one AlleleTranscriptEffect per affected transcript ----
+
+    private static final String ELEGANS = "Caenorhabditis elegans";
+    /** CHROMOSOME_II:g.1436946C>T, CHROMOSOME_III:g.5612625_5616891delinsAAAAAA ... */
+    private static final Pattern HGVSG = Pattern.compile(
+            "^CHROMOSOME_([IVX]+|MtDNA):g\\.(\\d+)(?:_(\\d+))?(.*)$");
+    private static final Pattern SNV = Pattern.compile("^([ACGTN])>([ACGTN])$");
+    private final XPath alleleXPath = XPathFactory.newInstance().newXPath();
+
+    /**
+     * Sets chromosome, start/end, change type and ref/alt from the WormBase HGVSg string, and
+     * stores an AlleleTranscriptEffect for every Variation/Affects/Transcript block.
+     * The HGVSg fields are set for C. elegans only: other species use other assemblies and
+     * contig names, and the Substitution bases in the XML are on the clone strand for many
+     * alleles, so HGVSg (genomic + strand) is the source for refAllele/altAllele.
+     */
+    private void addAlleleDerivedData(Document doc, Item allele) throws Exception {
+        String species = alleleXPath.evaluate("/Variation/Origin/Species/Species/text()[1]", doc).trim();
+        String hgvsg = alleleXPath.evaluate("/Variation/Name/HGVSg/Txt/text()[1]", doc).trim();
+        if (ELEGANS.equals(species) && !hgvsg.isEmpty()) {
+            setFromHgvsg(allele, hgvsg);
+        }
+        NodeList transcripts = (NodeList) alleleXPath.evaluate(
+                "/Variation/Affects/Transcript/Transcript", doc, XPathConstants.NODESET);
+        for (int i = 0; i < transcripts.getLength(); i++) {
+            Node tx = transcripts.item(i);
+            Node first = tx.getFirstChild();
+            String txId = first == null ? "" : first.getTextContent().trim();
+            if (txId.isEmpty()) {
+                continue;
+            }
+            Item effect = createItem("AlleleTranscriptEffect");
+            effect.setReference("allele", allele.getIdentifier());
+            effect.setReference("transcript",
+                    getRefItem("Transcript", "Transcript:" + txId).getIdentifier());
+            setText(effect, "vepConsequence", tx, "VEP_consequence/Txt");
+            setText(effect, "vepImpact", tx, "VEP_impact/Txt");
+            setText(effect, "hgvsc", tx, "HGVSc/Txt");
+            // VEP URL-encodes '=' in synonymous changes (p.Pro69%3D)
+            String hgvsp = alleleXPath.evaluate("HGVSp/Txt", tx).trim().replace("%3D", "=");
+            if (!hgvsp.isEmpty()) {
+                effect.setAttribute("hgvsp", hgvsp);
+            }
+            setText(effect, "aminoAcidChange", tx, "Amino_acid_change/Txt");
+            setText(effect, "codonChange", tx, "Codon_change/Txt");
+            setText(effect, "cdnaPosition", tx, "cDNA_position/Txt");
+            setText(effect, "cdsPosition", tx, "CDS_position/Txt");
+            setText(effect, "proteinPosition", tx, "Protein_position/Txt");
+            setText(effect, "exonNumber", tx, "Exon_number/Txt");
+            setText(effect, "intronNumber", tx, "Intron_number/Txt");
+            setScore(effect, "siftScore", tx, "SIFT/Float/text()[1]");
+            setText(effect, "siftPrediction", tx, "SIFT/Float/Txt");
+            setScore(effect, "polyphenScore", tx, "PolyPhen/Float/text()[1]");
+            setText(effect, "polyphenPrediction", tx, "PolyPhen/Float/Txt");
+            store(effect);
+        }
+    }
+
+    /** Parses a C. elegans HGVSg string; leaves the fields unset if it does not match. */
+    void setFromHgvsg(Item allele, String hgvsg) {
+        Matcher m = HGVSG.matcher(hgvsg);
+        if (!m.matches()) {
+            return;
+        }
+        allele.setAttribute("chromosome", m.group(1));
+        allele.setAttribute("chromosomeStart", m.group(2));
+        allele.setAttribute("chromosomeEnd", m.group(3) != null ? m.group(3) : m.group(2));
+        String change = m.group(4).toUpperCase();
+        Matcher snv = SNV.matcher(change);
+        if (snv.matches()) {
+            allele.setAttribute("genomicChangeType", "substitution");
+            allele.setAttribute("refAllele", snv.group(1));
+            allele.setAttribute("altAllele", snv.group(2));
+        } else if (change.startsWith("DELINS")) {
+            allele.setAttribute("genomicChangeType", "delins");
+            setIfBases(allele, "altAllele", change.substring(6));
+        } else if (change.startsWith("DEL")) {
+            allele.setAttribute("genomicChangeType", "deletion");
+            setIfBases(allele, "refAllele", change.substring(3));
+        } else if (change.startsWith("INS")) {
+            allele.setAttribute("genomicChangeType", "insertion");
+            setIfBases(allele, "altAllele", change.substring(3));
+        } else if (change.startsWith("DUP")) {
+            allele.setAttribute("genomicChangeType", "duplication");
+        } else if (change.startsWith("INV")) {
+            allele.setAttribute("genomicChangeType", "inversion");
+        }
+    }
+
+    private static void setIfBases(Item item, String field, String bases) {
+        if (bases.matches("[ACGTN]+")) {
+            item.setAttribute(field, bases);
+        }
+    }
+
+    private void setText(Item item, String field, Node context, String path) throws Exception {
+        String value = alleleXPath.evaluate(path, context).trim();
+        if (!value.isEmpty()) {
+            item.setAttribute(field, value);
+        }
+    }
+
+    private void setScore(Item item, String field, Node context, String path) throws Exception {
+        String value = alleleXPath.evaluate(path, context).trim();
+        if (!value.isEmpty()) {
+            try {
+                item.setAttribute(field, String.valueOf(Double.parseDouble(value)));
+            } catch (NumberFormatException e) {
+                wmd.debug("not a score for " + field + ": " + value);
+            }
+        }
+    }
+}
