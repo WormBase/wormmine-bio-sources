@@ -22,9 +22,9 @@ import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.Map.Entry;
 import java.util.Properties;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -697,6 +697,17 @@ public class WormbaseAcedbConverter extends BioFileConverter
             "^CHROMOSOME_([IVX]+|MtDNA):g\\.(\\d+)(?:_(\\d+))?(.*)$");
     private static final Pattern SNV = Pattern.compile("^([ACGTN])>([ACGTN])$");
     private final XPath alleleXPath = XPathFactory.newInstance().newXPath();
+    private final XPathExpression geneSpeciesExpr = compileXPath("/Gene/Identity/Species/Species/text()[1]");
+    private final XPathExpression orthologEntriesExpr = compileXPath("/Gene/Gene_info/Ortholog/Gene");
+    private final XPathExpression paralogEntriesExpr = compileXPath("/Gene/Gene_info/Paralog/Gene");
+
+    private XPathExpression compileXPath(String expression) {
+        try {
+            return alleleXPath.compile(expression);
+        } catch (javax.xml.xpath.XPathExpressionException e) {
+            throw new IllegalStateException("Invalid XPath " + expression, e);
+        }
+    }
 
     /**
      * Sets chromosome, start/end, change type and ref/alt from the WormBase HGVSg string, and
@@ -857,18 +868,17 @@ public class WormbaseAcedbConverter extends BioFileConverter
      */
     private void collectHomologues(Document doc, String geneId) throws Exception {
         loadedGeneIds.add(geneId);
-        String species = alleleXPath.evaluate("/Gene/Identity/Species/Species/text()[1]", doc).trim();
+        String species = geneSpeciesExpr.evaluate(doc).trim();
         if (!ELEGANS.equals(species) || TIER3_GENE.matcher(geneId).matches()) {
             return;
         }
-        collectHomologues(doc, geneId, "Ortholog", "orthologue");
-        collectHomologues(doc, geneId, "Paralog", "paralogue");
+        collectHomologues(doc, geneId, orthologEntriesExpr, "orthologue");
+        collectHomologues(doc, geneId, paralogEntriesExpr, "paralogue");
     }
 
-    private void collectHomologues(Document doc, String geneId, String tag, String type)
-            throws Exception {
-        NodeList entries = (NodeList) alleleXPath.evaluate(
-                "/Gene/Gene_info/" + tag + "/Gene", doc, XPathConstants.NODESET);
+    private void collectHomologues(Document doc, String geneId, XPathExpression entriesExpr,
+            String type) throws Exception {
+        NodeList entries = (NodeList) entriesExpr.evaluate(doc, XPathConstants.NODESET);
         for (int i = 0; i < entries.getLength(); i++) {
             Node entry = entries.item(i);
             Node first = entry.getFirstChild();
@@ -908,6 +918,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
      * shared by all Homologues of that analysis (as the Panther source does).
      */
     private void storeHomologues() throws Exception {
+        // Assumes one Gene source run: targets loaded by another run are dropped below.
         for (HomologueLink link : homologueLinks) {
             if (!loadedGeneIds.contains(link.homologueId)) {
                 homologuesDroppedUnloaded++;
