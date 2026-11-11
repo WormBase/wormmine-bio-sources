@@ -1344,7 +1344,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
      * Own text of a free-text tag, with the evidence children (Paper_evidence, Curator_confirmed ...)
      * left out. The inline markup elements sub and sup keep their text. White space is collapsed.
      */
-    private static String ownText(Node node) {
+    private static String annotationText(Node node) {
         StringBuilder text = new StringBuilder();
         for (Node child = node.getFirstChild(); child != null; child = child.getNextSibling()) {
             short type = child.getNodeType();
@@ -1361,7 +1361,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
     private static String ownTexts(List<Node> nodes, String separator) {
         Set<String> texts = new LinkedHashSet<String>();
         for (Node n : nodes) {
-            String text = ownText(n);
+            String text = annotationText(n);
             if (!text.isEmpty()) {
                 texts.add(text);
             }
@@ -1398,7 +1398,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
      * penetranceMin and penetranceMax) and temperature sensitivity.
      */
     private void setCommonQualifiers(Item annotation, Node block) {
-        setIfNotEmpty(annotation, "remark", ownTexts(path(block, "Remark", "Text"), "\n"));
+        setIfNotEmpty(annotation, "remark", ownTexts(path(block, "Remark", "Text"), " | "));
         List<Node> penetrance = path(block, "Penetrance");
         setIfNotEmpty(annotation, "penetrance", childNamesExcept(penetrance, "Range"));
         Node range = first(path(block, "Penetrance", "Range", "Int"));
@@ -1494,7 +1494,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
                 setInteger(annotation, "quantity", quantity);
                 setInteger(annotation, "quantityMax", first(children(quantity, "Int")));
             }
-            setIfNotEmpty(annotation, "quantityDescription", ownTexts(path(block, "Quantity_description", "Text"), "\n"));
+            setIfNotEmpty(annotation, "quantityDescription", ownTexts(path(block, "Quantity_description", "Text"), " | "));
             for (Node molecule : path(block, "Affected_by", "Molecule", "Molecule")) {
                 String id = value(molecule);
                 if (!id.isEmpty()) {

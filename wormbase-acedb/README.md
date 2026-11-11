@@ -82,6 +82,27 @@ Sample (Gene):
 	synonym.Other_name	= /Gene/Identity/Name/Other_name/Gene_name
 	xref.NCBI\ Gene	= /Gene/Identity/DB_info/Database/Database[normalize-space(text()[1])='NCBI']/Database_field[normalize-space(text()[1])='gene']/Text
 
+===Sources and load order (WS298)===
+
+One keys file (wormbase-acedb_keys.properties) and one additions file (wormbase-acedb_additions.xml) serve all
+sources. The source.class values and the mapping files (WormMine support/properties_xpath):
+
+	Organism (species), Publication (paper, paper_entities), Gene, Transcript, CDS, Protein, Allele (variation),
+	Phenotype, ExpressionPattern, AnatomyTerm, LifeStage, ExpressionCluster, GeneClass, Laboratory, RNAi,
+	Molecule, Strain, Operon, Transgene, Construct, DiseaseModelAnnotation,
+	Interaction (curated: interaction_mapping, predicted: interaction_mapping_predicted)
+
+Order in project.xml: the Paper source (Publication) loads right after the species source and before go-annotation
+and every source with a publications line. Publication has two keys, wormbaseId (converter key) and pubMedId
+(integration only); a Paper object that loaded late could match two existing rows. wb-acedb-paper-links reads the
+same Paper file with paper_entities_mapping.properties and adds the Gene links from the Paper side. Transgene
+loads before Construct and DiseaseModelAnnotation; the predicted interactions load last and can be left out.
+
+Reverse references are declared on both sides in the additions file. A reference to an item of another source
+(Gene, Allele, Phenotype ...) creates a stub that carries only the key; the owning source fills it in at integration.
+The prep scripts remove references to genes that the Gene source does not load, so no Gene stub is left without
+an organism.
+
 ===Phenotype annotation items (Allele and RNAi sources)===
 
 Besides the fields in the mapping file, the converter stores one item per phenotype block:
@@ -103,7 +124,7 @@ observed = true for Phenotype and false for Phenotype_not_observed. paternalEffe
 when the block has that tag; the dominance field no longer carries it.
 
 Multi-valued tags are joined with ", ". Remarks and assay texts have white space collapsed, repeats
-removed, and are joined with a line feed (remark) or "; " (assay fields). Penetrance and quantity
+removed, and are joined with " | " (remark and quantityDescription, as in every remark field) or "; " (assay fields). Penetrance and quantity
 bounds come from the first Range of the block. The flat Allele.phenotype, Allele.phenotypeNotObserved,
 RNAi.phenotypesObserved and RNAi.phenotypesNotObserved collections still come from the mapping file.
 These items need no mapping lines and no extra source property. GOTerm.key is in the keys file.
