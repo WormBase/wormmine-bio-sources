@@ -10,10 +10,14 @@ package org.intermine.bio.dataconversion;
  *
  */
 
+import java.io.BufferedReader;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -33,6 +37,7 @@ import java.util.Properties;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.zip.GZIPInputStream;
 
 import javax.xml.xpath.XPath;
 import javax.xml.xpath.XPathConstants;
@@ -173,6 +178,15 @@ public class WormbaseAcedbConverter extends BioFileConverter
 		FileWriter rejectsFW = null;
 		if(rejectFilePath != null)
 			rejectsFW = new FileWriter(rejectFilePath); // creates file if exists
+		// FileConverterTask hands over a FileReader in the platform charset. A gzipped dump (.xml.gz) would be
+		// read as text there, so the file is opened again through GZIPInputStream, as UTF-8.
+		Reader gzReader = null;
+		File current = getCurrentFile();
+		if (current != null && current.getName().endsWith(".gz")) {
+			gzReader = new BufferedReader(new InputStreamReader(
+					new GZIPInputStream(new FileInputStream(current), 1 << 16), StandardCharsets.UTF_8), 1 << 16);
+			reader = gzReader;
+		}
 		FileParser fp = new FileParser(reader);
 
 
@@ -524,6 +538,9 @@ public class WormbaseAcedbConverter extends BioFileConverter
 
 		if(rejectFilePath != null)
 			rejectsFW.close();
+
+		if (gzReader != null)
+			gzReader.close();
 
         if (loadedTranscriptIds != null && "Allele".equals(currentClass)) {
             System.out.println("AlleleTranscriptEffect: skipped " + skippedEffects
