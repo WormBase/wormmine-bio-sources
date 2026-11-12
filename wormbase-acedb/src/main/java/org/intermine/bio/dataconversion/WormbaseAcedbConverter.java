@@ -50,6 +50,7 @@ import org.intermine.metadata.ReferenceDescriptor;
 // import org.intermine.util.TypeUtil;
 import org.intermine.metadata.TypeUtil; //Paulo Nuin 2016
 import org.intermine.xml.full.Item;
+import org.intermine.xml.full.ReferenceList;
 import org.w3c.dom.Document;
 import org.w3c.dom.Element;
 import org.w3c.dom.Node;
@@ -428,6 +429,9 @@ public class WormbaseAcedbConverter extends BioFileConverter
 			        	// Get set of IDs referenced
 				        NodeList resultNodes = (NodeList) expr.evaluate(doc,  XPathConstants.NODESET);
 				        String collectionIDs[] = new String[resultNodes.getLength()];
+				        // Collected here and added at once: Item.addToCollection searches the whole list for every id,
+				        // which costs minutes for a strain that carries 243,345 alleles.
+				        Set<String> collected = new LinkedHashSet<String>();
 				        for(int i = 0; i < resultNodes.getLength(); i++) {
 
 				        	// If the first child is a text node, uses that instead of resolving
@@ -456,7 +460,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
 				        	}
 
 
-			        		item.addToCollection(cd.getName(), referencedItem);
+			        		collected.add(referencedItem.getIdentifier());
 
 				            wmd.debug(cd.getName()+":["+collectionIDs[i]+"]");
 
@@ -468,6 +472,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
 			        			addToRevColIfExists(item, referencedItem, rd);
 			        		}
 				        }
+				        addToCollection(item, cd.getName(), collected);
 		        	}else{
 		        		throw new Exception(propKey.getDataPath()+" contains a '.', "+
 		        				"but is not a reference or collection");
@@ -658,9 +663,13 @@ public class WormbaseAcedbConverter extends BioFileConverter
     		String key = (String) keyEnum.nextElement();
     		int index = key.indexOf(".key");
 			if(index > 0){
-    			keyMapping.put( key.substring(0, index),
-    							keyFileProps.getProperty(key));
-
+				// <Class>.key is the converter's key. Further lines (<Class>.key_objectid ...) are integration
+				// keys: they never replace it, whatever order the properties come in.
+				String className = key.substring(0, index);
+				boolean exact = key.length() == index + ".key".length();
+				if (exact || !keyMapping.containsKey(className)) {
+					keyMapping.put(className, keyFileProps.getProperty(key));
+				}
     		}
     	}
     	System.out.println("Processed key file: ["+keyFilePath+"]");
@@ -695,6 +704,24 @@ public class WormbaseAcedbConverter extends BioFileConverter
 //					rrd.getName()));
 			referencedItem.setReference(rrd.getName(), currentItem);
 		}
+    }
+
+    /** Adds the ids to the collection of the item, once each, without a search of the list for every id. */
+    private static void addToCollection(Item item, String collectionName, Set<String> ids) {
+        if (ids.isEmpty()) {
+            return;
+        }
+        ReferenceList existing = item.getCollection(collectionName);
+        if (existing == null) {
+            // not the two-argument constructor and not addRefId: both search the list for every id
+            ReferenceList list = new ReferenceList(collectionName);
+            list.setRefIds(new ArrayList<String>(ids));
+            item.addCollection(list);
+            return;
+        }
+        Set<String> all = new LinkedHashSet<String>(existing.getRefIds());
+        all.addAll(ids);
+        existing.setRefIds(new ArrayList<String>(all));
     }
 
     public void addToRevColIfExists(Item currentItem, Item referencedItem,
