@@ -90,13 +90,23 @@ sources. The source.class values and the mapping files (WormMine support/propert
 	Organism (species), Publication (paper, paper_entities), Gene, Transcript, CDS, Protein, Allele (variation),
 	Phenotype, ExpressionPattern, AnatomyTerm, LifeStage, ExpressionCluster, GeneClass, Laboratory, RNAi,
 	Molecule, Strain, Operon, Transgene, Construct, DiseaseModelAnnotation,
-	Interaction (curated: interaction_mapping, predicted: interaction_mapping_predicted)
+	Interaction (curated: interaction_mapping, predicted: interaction_mapping_predicted),
+	Rearrangement, Antibody, Person, HomologyGroup, Feature
 
 Order in project.xml: the Paper source (Publication) loads right after the species source and before go-annotation
 and every source with a publications line. Publication has two keys, wormbaseId (converter key) and pubMedId
 (integration only); a Paper object that loaded late could match two existing rows. wb-acedb-paper-links reads the
 same Paper file with paper_entities_mapping.properties and adds the Gene links from the Paper side. Transgene
 loads before Construct and DiseaseModelAnnotation; the predicted interactions load last and can be left out.
+
+The last five sources (WS298 extras) read the output of split_deploy/{rearrangement,antibody,person,homology_group,feature}.sh and
+load after their link targets: rearrangement after strain and gene (Strain.rearrangements and Gene.rearrangementsInside/Outside are
+the reverse sides), antibody after gene, expr_pattern and laboratory, person after laboratory and paper, homology_group after protein
+(HomologyGroup.proteins is filtered by the prep to C. elegans proteins that the Protein source loads), feature after gene.
+Feature is a Feature extends SequenceFeature: sequenceOntologyTerm.identifier creates an SOTerm reference, which needs
+SOTerm.key = identifier in the keys file (the so.obo terms carry the SO id). Person is cut down to public research data by
+prep_person.py (no e-mail, phone, street or old address, no contact notes); Rearrangement, Antibody and Feature use the plain
+text prep and the gene-reference filter.
 
 Reverse references are declared on both sides in the additions file. A reference to an item of another source
 (Gene, Allele, Phenotype ...) creates a stub that carries only the key; the owning source fills it in at integration.
