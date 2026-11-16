@@ -11,11 +11,7 @@ include ':bio-source-wormbase-gff'
 project(':bio-source-wormbase-gff').projectDir = new File(settingsDir, './wormbase-gff')
 include ':bio-source-worm-development-ontology'
 project(':bio-source-worm-development-ontology').projectDir = new File(settingsDir, './worm-development-ontology')
-include ':bio-source-alliance-orthologs'
-project(':bio-source-alliance-orthologs').projectDir = new File(settingsDir, './alliance-orthologs')
 include ':bio-source-alliance-gene-descriptions'
 project(':bio-source-alliance-gene-descriptions').projectDir = new File(settingsDir, './alliance-gene-descriptions')
-include ':bio-source-alliance-molecular-interactions'
-project(':bio-source-alliance-molecular-interactions').projectDir = new File(settingsDir, './alliance-molecular-interactions')
 include ':bio-source-alliance-disease'
 project(':bio-source-alliance-disease').projectDir = new File(settingsDir, './alliance-disease')
