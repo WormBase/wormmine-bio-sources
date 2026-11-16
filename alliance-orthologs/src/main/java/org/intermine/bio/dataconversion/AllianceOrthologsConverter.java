@@ -1,0 +1,303 @@
+package org.intermine.bio.dataconversion;
+
+/*
+ * Copyright (C) 2002-2026 FlyMine, AllianceMine, WormMine
+ *
+ * This code may be freely distributed and modified under the
+ * terms of the GNU Lesser General Public Licence.  This should
+ * be distributed with the code.  See the LICENSE file for more
+ * information or http://www.gnu.org/copyleft/lesser.html.
+ *
+ */
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.Reader;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Properties;
+import java.util.Set;
+
+import org.apache.commons.collections.keyvalue.MultiKey;
+import org.apache.commons.lang.StringUtils;
+import org.apache.log4j.Logger;
+import org.intermine.dataconversion.ItemWriter;
+import org.intermine.metadata.Model;
+import org.intermine.objectstore.ObjectStoreException;
+import org.intermine.util.FormattedTextParser;
+import org.intermine.xml.full.Item;
+
+/**
+ * Alliance orthology (ORTHOLOGY-ALLIANCE_COMBINED.tsv, stringent filter) as Homologue items.
+ *
+ * Nothing in here is organism specific. Which rows are read is set in project.xml:
+ * <ul>
+ * <li>alliance.organisms: taxon ids of the species the mine is about; a row is kept when at least one
+ * of its two genes belongs to one of them (empty: every row)</li>
+ * <li>alliance.partners: taxon ids allowed for the other gene (empty: any species)</li>
+ * </ul>
+ * How Alliance identifiers become gene identifiers (prefix stripping, taxon remapping, evidence code
+ * names) is in alliance-orthologs_config.properties.
+ *
+ * Every Homologue carries source = Alliance, the DIOPT-style method list and counts, the best-score
+ * flags, and one OrthologueEvidence per method. The pair is deliberately not a key: the same pair
+ * from the WormBase Gene source or Panther stays a separate Homologue of another data set.
+ */
+public class AllianceOrthologsConverter extends BioFileConverter {
+
+    private static final Logger LOG = Logger.getLogger(AllianceOrthologsConverter.class);
+
+    private static final String DATASET_TITLE = "Alliance orthologs (stringent)";
+    private static final String DATA_SOURCE_NAME = "Alliance of Genome Resources";
+    private static final String SOURCE_VALUE = "Alliance";
+    private static final String CONFIG_FILE = "alliance-orthologs_config.properties";
+    private static final String TAXON_PREFIX = "NCBITaxon:";
+
+    private final Set<String> focusTaxa = new HashSet<String>();
+    private final Set<String> partnerTaxa = new HashSet<String>();
+    private final Set<String> stripPrefixes = new HashSet<String>();
+    private final Map<String, String> taxonRemap = new HashMap<String, String>();
+    private final Map<String, String> methodAbbreviations = new HashMap<String, String>();
+
+    private final Map<String, Item> genes = new LinkedHashMap<String, Item>();
+    private final Map<String, Item> evidenceByMethod = new LinkedHashMap<String, Item>();
+    private final Set<MultiKey> homologuePairs = new HashSet<MultiKey>();
+    private String dataSetRef = null;
+
+    private int rowsRead = 0;
+    private int rowsOutOfScope = 0;
+    private int rowsDuplicate = 0;
+    private int homologuesStored = 0;
+
+    /**
+     * @param writer an ItemWriter used to handle Items created
+     * @param model the Model used by the object store we will write to with the ItemWriter
+     */
+    public AllianceOrthologsConverter(ItemWriter writer, Model model) {
+        super(writer, model, DATA_SOURCE_NAME, DATASET_TITLE);
+        loadConfig();
+    }
+
+    /** @param organisms space separated taxon ids of the mine's own species */
+    public void setAllianceOrganisms(String organisms) {
+        addTaxa(focusTaxa, organisms);
+    }
+
+    /** @param partners space separated taxon ids allowed for the other gene; empty for all */
+    public void setAlliancePartners(String partners) {
+        addTaxa(partnerTaxa, partners);
+    }
+
+    private static void addTaxa(Set<String> target, String value) {
+        if (StringUtils.isNotBlank(value)) {
+            target.addAll(Arrays.asList(value.trim().split("[\\s,]+")));
+        }
+    }
+
+    private void loadConfig() {
+        Properties props = new Properties();
+        InputStream in = getClass().getClassLoader().getResourceAsStream(CONFIG_FILE);
+        if (in == null) {
+            throw new RuntimeException("Cannot find " + CONFIG_FILE + " on the classpath");
+        }
+        try {
+            props.load(in);
+            in.close();
+        } catch (IOException e) {
+            throw new RuntimeException("Cannot read " + CONFIG_FILE, e);
+        }
+        for (String key : props.stringPropertyNames()) {
+            String value = props.getProperty(key).trim();
+            if ("strip.prefixes".equals(key)) {
+                for (String p : value.split("[\\s,]+")) {
+                    if (!p.isEmpty()) {
+                        stripPrefixes.add(p);
+                    }
+                }
+            } else if (key.startsWith("taxon.remap.")) {
+                taxonRemap.put(key.substring("taxon.remap.".length()), value);
+            } else if (key.startsWith("method.")) {
+                methodAbbreviations.put(key.substring("method.".length()), value);
+            }
+        }
+    }
+
+    /**
+     * Columns: Gene1ID Gene1Symbol Gene1SpeciesTaxonID Gene1SpeciesName Gene2ID Gene2Symbol
+     * Gene2SpeciesTaxonID Gene2SpeciesName Algorithms AlgorithmsMatch OutOfAlgorithms IsBestScore
+     * IsBestRevScore. The comment block and the header line are skipped, whatever their length.
+     * {@inheritDoc}
+     */
+    public void process(Reader reader) throws Exception {
+        LOG.info("Processing Alliance orthologs...");
+        Iterator<?> lineIter = FormattedTextParser.parseTabDelimitedReader(reader);
+        boolean seenHeader = false;
+        while (lineIter.hasNext()) {
+            String[] line = (String[]) lineIter.next();
+            if (line.length == 0 || line[0].startsWith("#")) {
+                continue;
+            }
+            if (!seenHeader) {
+                if (!"Gene1ID".equals(line[0].trim())) {
+                    throw new RuntimeException("Expected the Gene1ID header line, got: " + line[0]);
+                }
+                seenHeader = true;
+                continue;
+            }
+            if (line.length < 13) {
+                continue;
+            }
+            rowsRead++;
+            processRow(line);
+        }
+        storeGenes();
+        storeEvidence();
+        LOG.info("Alliance orthologs: rows " + rowsRead + ", out of scope " + rowsOutOfScope
+                + ", duplicate pairs " + rowsDuplicate + ", homologues " + homologuesStored
+                + ", genes " + genes.size());
+    }
+
+    private void processRow(String[] line) throws ObjectStoreException {
+        String taxon1 = taxon(line[2]);
+        String taxon2 = taxon(line[6]);
+        if (!inScope(taxon1, taxon2)) {
+            rowsOutOfScope++;
+            return;
+        }
+        String gene1 = getGene(line[0], taxon1);
+        String gene2 = getGene(line[4], taxon2);
+        if (gene1 == null || gene2 == null || gene1.equals(gene2)) {
+            rowsOutOfScope++;
+            return;
+        }
+        MultiKey pair = new MultiKey(gene1, gene2);
+        if (!homologuePairs.add(pair)) {
+            rowsDuplicate++;
+            return;
+        }
+
+        Item homologue = createItem("Homologue");
+        homologue.setReference("gene", gene1);
+        homologue.setReference("homologue", gene2);
+        homologue.setAttribute("type", "orthologue");
+        homologue.setAttribute("source", SOURCE_VALUE);
+        String algorithms = line[8].trim();
+        homologue.setAttribute("algorithms", algorithms);
+        setIfNumber(homologue, "algorithmsMatch", line[9]);
+        setIfNumber(homologue, "algorithmsAttempted", line[10]);
+        setYesNo(homologue, "isBestScore", line[11]);
+        setYesNo(homologue, "isBestReverseScore", line[12]);
+        homologue.addToCollection("dataSets", getDataSet());
+        for (String method : algorithms.split("\\|")) {
+            if (!method.trim().isEmpty()) {
+                homologue.addToCollection("evidence", getEvidence(method.trim()).getIdentifier());
+            }
+        }
+        store(homologue);
+        homologuesStored++;
+    }
+
+    /** At least one gene of a focus species and the other one of an allowed partner species. */
+    private boolean inScope(String taxon1, String taxon2) {
+        if (focusTaxa.isEmpty()) {
+            return partnerTaxa.isEmpty() || (partnerTaxa.contains(taxon1) && partnerTaxa.contains(taxon2));
+        }
+        boolean focus1 = focusTaxa.contains(taxon1);
+        boolean focus2 = focusTaxa.contains(taxon2);
+        if (!focus1 && !focus2) {
+            return false;
+        }
+        if (partnerTaxa.isEmpty()) {
+            return true;
+        }
+        return (focus1 && (focusTaxa.contains(taxon2) || partnerTaxa.contains(taxon2)))
+                || (focus2 && (focusTaxa.contains(taxon1) || partnerTaxa.contains(taxon1)));
+    }
+
+    private String taxon(String curie) {
+        String taxon = curie.trim();
+        if (taxon.startsWith(TAXON_PREFIX)) {
+            taxon = taxon.substring(TAXON_PREFIX.length());
+        }
+        String mapped = taxonRemap.get(taxon);
+        return mapped == null ? taxon : mapped;
+    }
+
+    /** Alliance CURIE to the identifier the mine uses; null for an empty one. */
+    String geneIdentifier(String curie) {
+        String id = curie.trim();
+        int colon = id.indexOf(':');
+        if (colon > 0 && stripPrefixes.contains(id.substring(0, colon))) {
+            id = id.substring(colon + 1);
+        }
+        return id.isEmpty() ? null : id;
+    }
+
+    private String getGene(String curie, String taxon) throws ObjectStoreException {
+        String id = geneIdentifier(curie);
+        if (id == null) {
+            return null;
+        }
+        Item gene = genes.get(id);
+        if (gene == null) {
+            gene = createItem("Gene");
+            gene.setAttribute("primaryIdentifier", id);
+            gene.setReference("organism", getOrganism(taxon));
+            genes.put(id, gene);
+        }
+        return gene.getIdentifier();
+    }
+
+    private Item getEvidence(String method) throws ObjectStoreException {
+        Item evidence = evidenceByMethod.get(method);
+        if (evidence == null) {
+            String abbreviation = methodAbbreviations.get(method);
+            Item code = createItem("OrthologueEvidenceCode");
+            code.setAttribute("abbreviation", abbreviation == null ? method : abbreviation);
+            code.setAttribute("name", method);
+            store(code);
+            evidence = createItem("OrthologueEvidence");
+            evidence.setReference("evidenceCode", code);
+            evidenceByMethod.put(method, evidence);
+        }
+        return evidence;
+    }
+
+    private String getDataSet() {
+        if (dataSetRef == null) {
+            dataSetRef = getDataSet(DATASET_TITLE, getDataSource(DATA_SOURCE_NAME));
+        }
+        return dataSetRef;
+    }
+
+    private void storeGenes() throws ObjectStoreException {
+        for (Item gene : genes.values()) {
+            store(gene);
+        }
+    }
+
+    private void storeEvidence() throws ObjectStoreException {
+        for (Item evidence : evidenceByMethod.values()) {
+            store(evidence);
+        }
+    }
+
+    private static void setIfNumber(Item item, String field, String value) {
+        String v = value.trim();
+        if (v.matches("\\d+")) {
+            item.setAttribute(field, v);
+        }
+    }
+
+    /** DIOPT writes Yes / No. */
+    private static void setYesNo(Item item, String field, String value) {
+        if ("Yes".equalsIgnoreCase(value.trim())) {
+            item.setAttribute(field, "true");
+        } else if ("No".equalsIgnoreCase(value.trim())) {
+            item.setAttribute(field, "false");
+        }
+    }
+}

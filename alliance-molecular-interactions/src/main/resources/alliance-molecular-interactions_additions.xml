@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<!-- Alliance molecular interactions are loaded into the flat WormMine Interaction class (the core
+     Interaction/InteractionDetail model does not exist in this mine). One attribute is added. -->
+<classes>
+<class name="Interaction" extends="BioEntity" is-interface="true">
+  <attribute name="aggregationDatabase" type="java.lang.String"/>
+</class>
+</classes>
