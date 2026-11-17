@@ -15,3 +15,7 @@ include ':bio-source-uniprot-worm'
 project(':bio-source-uniprot-worm').projectDir = new File(settingsDir, './uniprot-worm')
 include ':bio-source-protein2ipr-worm'
 project(':bio-source-protein2ipr-worm').projectDir = new File(settingsDir, './protein2ipr-worm')
+include ':bio-source-alliance-gene-descriptions'
+project(':bio-source-alliance-gene-descriptions').projectDir = new File(settingsDir, './alliance-gene-descriptions')
+include ':bio-source-alliance-disease'
+project(':bio-source-alliance-disease').projectDir = new File(settingsDir, './alliance-disease')
