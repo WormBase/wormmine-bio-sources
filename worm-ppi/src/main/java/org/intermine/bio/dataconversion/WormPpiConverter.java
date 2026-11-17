@@ -250,7 +250,7 @@ public class WormPpiConverter extends BioFileConverter
         for (Element entry : children(doc.getDocumentElement(), "entry")) {
             Map<String, String[]> experiments = new HashMap<String, String[]>();   // id -> {pmid, method}
             for (Element exp : descendants(entry, "experimentDescription")) {
-                experiments.put(exp.getAttribute("id"), new String[] {experimentPmid(exp), experimentMethod(exp)});
+                experiments.put(exp.getAttribute("id"), new String[] {experimentPublication(exp), experimentMethod(exp)});
             }
             Map<String, String[]> interactors = new HashMap<String, String[]>();   // id -> {wbgene or null, type, taxon}
             for (Element e : descendants(entry, "interactor")) {
@@ -311,11 +311,54 @@ public class WormPpiConverter extends BioFileConverter
         return new String[] {gene, typeLabel, taxon};
     }
 
-    private static String experimentPmid(Element exp) {
-        Element p = child(child(child(exp, "bibref"), "xref"), "primaryRef");
-        // IntAct uses ids such as "unassigned1274" for unpublished experiments, they are not PubMed ids
-        return p != null && "pubmed".equals(p.getAttribute("db")) && p.getAttribute("id").matches("\\d+")
-                ? p.getAttribute("id") : "";
+    /**
+     * The publication of an experiment: a PubMed id (digits), or "doi:" and a DOI, or "" when it has neither.
+     * IntAct uses ids such as "unassigned1274" for experiments whose paper has no PubMed id in the bibref primaryRef, so
+     * the next sources are tried in this order: a PubMed secondaryRef of the bibref, a PubMed xref of the experiment that
+     * is the primary-reference (not "see-also", which is another paper), a DOI of the bibref, a DOI xref of the experiment
+     * that is the primary-reference.
+     */
+    static String experimentPublication(Element exp) {
+        Element bibXref = child(child(exp, "bibref"), "xref");
+        List<Element> bib = refs(bibXref, false);
+        List<Element> own = refs(child(exp, "xref"), true);
+        for (List<Element> refs : java.util.Arrays.asList(bib, own)) {
+            for (Element r : refs) {
+                if ("pubmed".equals(r.getAttribute("db")) && r.getAttribute("id").matches("\\d+")) {
+                    return r.getAttribute("id");
+                }
+            }
+        }
+        for (List<Element> refs : java.util.Arrays.asList(bib, own)) {
+            for (Element r : refs) {
+                if ("doi".equals(r.getAttribute("db"))) {
+                    String doi = r.getAttribute("id").trim().replaceFirst("(?i)^doi:", "");
+                    if (doi.startsWith("10.")) {
+                        return "doi:" + doi.toLowerCase();
+                    }
+                }
+            }
+        }
+        return "";
+    }
+
+    // primaryRef and secondaryRefs of an xref element; primaryOnly keeps the references typed primary-reference
+    private static List<Element> refs(Element xref, boolean primaryOnly) {
+        List<Element> out = new ArrayList<Element>();
+        if (xref == null) {
+            return out;
+        }
+        List<Element> all = new ArrayList<Element>();
+        if (child(xref, "primaryRef") != null) {
+            all.add(child(xref, "primaryRef"));
+        }
+        all.addAll(children(xref, "secondaryRef"));
+        for (Element r : all) {
+            if (!primaryOnly || "primary-reference".equals(r.getAttribute("refType"))) {
+                out.add(r);
+            }
+        }
+        return out;
     }
 
     private static String experimentMethod(Element exp) {
@@ -360,7 +403,7 @@ public class WormPpiConverter extends BioFileConverter
                 }
             }
             for (Element exp : children(expList, "experimentDescription")) {
-                pmid = experimentPmid(exp);
+                pmid = experimentPublication(exp);
                 method = experimentMethod(exp);
                 break;
             }
@@ -489,7 +532,12 @@ public class WormPpiConverter extends BioFileConverter
         Item pub = pubItems.get(pmid);
         if (pub == null) {
             pub = createItem("Publication");
-            pub.setAttribute("pubMedId", pmid);
+            if (pmid.startsWith("doi:")) {
+                // an experiment whose paper IntAct gives by DOI only; merges with a paper of the same DOI
+                pub.setAttribute("doi", pmid.substring(4));
+            } else {
+                pub.setAttribute("pubMedId", pmid);
+            }
             pubItems.put(pmid, pub);
         }
         ia.addToCollection("publications", pub);

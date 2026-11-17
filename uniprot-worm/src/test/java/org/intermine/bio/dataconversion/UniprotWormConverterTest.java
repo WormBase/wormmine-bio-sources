@@ -90,4 +90,94 @@ public class UniprotWormConverterTest extends TestCase
             assertTrue(g, g.startsWith("WBGene"));
         }
     }
+
+    private MockItemWriter runWithCanonical(String canonicalLines) throws Exception {
+        MockItemWriter w = new MockItemWriter(new HashMap<String, Item>());
+        UniprotWormConverter converter =
+                new UniprotWormConverter(w, Model.getInstanceByName("genomic"));
+        converter.setUniprotOrganisms("6239 6238");
+        converter.setLoadfragments("true");
+        if (canonicalLines != null) {
+            File f = File.createTempFile("canonical", ".tsv");
+            f.deleteOnExit();
+            java.nio.file.Files.write(f.toPath(), canonicalLines.getBytes("UTF-8"));
+            converter.setCanonicalFile(f.getPath());
+        }
+        File dir = new File(getClass().getClassLoader().getResource("6239_uniprot_sprot.xml").toURI())
+                .getParentFile();
+        converter.process(dir);
+        converter.close();
+        return w;
+    }
+
+    private Map<String, org.intermine.xml.full.Item> proteinsOf(MockItemWriter w) {
+        Map<String, org.intermine.xml.full.Item> proteins =
+                new HashMap<String, org.intermine.xml.full.Item>();
+        for (org.intermine.xml.full.Item item : w.getItems()) {
+            if ("Protein".equals(item.getClassName())) {
+                proteins.put(item.getAttribute("primaryIdentifier").getValue(), item);
+            }
+        }
+        return proteins;
+    }
+
+    private int featuresOf(MockItemWriter w, org.intermine.xml.full.Item protein) {
+        int n = 0;
+        for (org.intermine.xml.full.Item item : w.getItems()) {
+            if ("UniProtFeature".equals(item.getClassName()) && item.getReference("protein") != null
+                    && protein.getIdentifier().equals(item.getReference("protein").getRefId())) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    public void testOnlyTheCanonicalIsoformIsCanonicalAndHasFeatures() throws Exception {
+        // O45700 names CE16290 and CE99999; the canonical sequence is CE99999 (second id)
+        MockItemWriter w = runWithCanonical("O45700\tCE99999\tmd5\n");
+        Map<String, org.intermine.xml.full.Item> proteins = proteinsOf(w);
+        assertEquals("false", proteins.get("CE16290").getAttribute("isUniprotCanonical").getValue());
+        assertEquals("true", proteins.get("CE99999").getAttribute("isUniprotCanonical").getValue());
+        assertEquals(0, featuresOf(w, proteins.get("CE16290")));
+        assertTrue(featuresOf(w, proteins.get("CE99999")) > 0);
+        // the other isoform keeps the accession, genes and keywords
+        assertEquals("O45700", proteins.get("CE16290").getAttribute("primaryAccession").getValue());
+        assertNotNull(proteins.get("CE16290").getCollection("keywords"));
+    }
+
+    public void testFeaturesOnFirstIdWhenItIsCanonical() throws Exception {
+        MockItemWriter w = runWithCanonical("O45700\tCE16290\tlength\n");
+        Map<String, org.intermine.xml.full.Item> proteins = proteinsOf(w);
+        assertEquals("true", proteins.get("CE16290").getAttribute("isUniprotCanonical").getValue());
+        assertEquals("false", proteins.get("CE99999").getAttribute("isUniprotCanonical").getValue());
+        assertTrue(featuresOf(w, proteins.get("CE16290")) > 0);
+        assertEquals(0, featuresOf(w, proteins.get("CE99999")));
+    }
+
+    public void testIdenticalCanonicalSequencesAllGetTheFeatures() throws Exception {
+        MockItemWriter w = runWithCanonical("O45700\tCE16290\tmd5\nO45700\tCE99999\tmd5\n");
+        Map<String, org.intermine.xml.full.Item> proteins = proteinsOf(w);
+        int a = featuresOf(w, proteins.get("CE16290"));
+        assertTrue(a > 0);
+        assertEquals(a, featuresOf(w, proteins.get("CE99999")));
+    }
+
+    public void testNoMatchingIsoformMeansNoCanonicalAndNoFeatures() throws Exception {
+        MockItemWriter w = runWithCanonical("");
+        Map<String, org.intermine.xml.full.Item> proteins = proteinsOf(w);
+        for (String id : new String[] {"CE16290", "CE99999"}) {
+            assertEquals("false", proteins.get(id).getAttribute("isUniprotCanonical").getValue());
+            assertEquals(0, featuresOf(w, proteins.get(id)));
+        }
+    }
+
+    public void testWithoutCanonicalFileSeveralIdsAreNotCanonical() throws Exception {
+        MockItemWriter w = runWithCanonical(null);
+        Map<String, org.intermine.xml.full.Item> proteins = proteinsOf(w);
+        assertEquals("false", proteins.get("CE16290").getAttribute("isUniprotCanonical").getValue());
+        assertEquals("false", proteins.get("CE99999").getAttribute("isUniprotCanonical").getValue());
+        // one id: canonical; UniProt-only protein: canonical
+        assertEquals("true", proteins.get("CBP39702").getAttribute("isUniprotCanonical").getValue());
+        assertEquals("true", proteins.get("Q27463_CAEEL").getAttribute("isUniprotCanonical").getValue());
+    }
 }

@@ -68,4 +68,36 @@ public class WormReactomeConverterTest extends TestCase
         assertEquals("Cilium Assembly", pathway.getAttribute("name").getValue());
         assertEquals(1, pathway.getCollection("genes").getRefIds().size());
     }
+
+    // Protein rows: two isoforms (CE16290, CE99999) of one accession in one pathway, one in a second pathway (repeated
+    // once); an accession that was not replaced by a protein id and a Homo sapiens row add nothing
+    public void testProteinRows() throws Exception {
+        CountingWriter w = new CountingWriter();
+        WormReactomeConverter c = new WormReactomeConverter(w, Model.getInstanceByName("genomic"));
+        c.setReactomeTaxon("6239");
+        c.setReactomeIdType("protein");
+        File f = new File(getClass().getClassLoader().getResource("Protein2Reactome_sample.txt").toURI());
+        c.process(new FileReader(f));
+        c.close();
+        int proteins = 0;
+        int links = 0;
+        int genes = 0;
+        int pathways = 0;
+        for (Item i : w.items) {
+            if ("Protein".equals(i.getClassName())) {
+                proteins++;
+                links += i.getCollection("pathways").getRefIds().size();
+                assertNull(i.getAttribute("primaryAccession"));
+            } else if ("Gene".equals(i.getClassName())) {
+                genes++;
+            } else if ("Pathway".equals(i.getClassName())) {
+                pathways++;
+                assertNotNull(i.getCollection("proteins"));
+            }
+        }
+        assertEquals(2, proteins);
+        assertEquals(3, links);
+        assertEquals(0, genes);
+        assertEquals(2, pathways);
+    }
 }
