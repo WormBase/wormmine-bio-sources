@@ -32,6 +32,7 @@ public class UniprotWormConverterTest extends TestCase
                 new UniprotWormConverter(writer, Model.getInstanceByName("genomic"));
         converter.setUniprotOrganisms("6239 6238");
         converter.setLoadfragments("true");
+        converter.setCanonicalOptional("true");
         File dir = new File(getClass().getClassLoader().getResource("6239_uniprot_sprot.xml").toURI())
                 .getParentFile();
         converter.process(dir);
@@ -97,6 +98,7 @@ public class UniprotWormConverterTest extends TestCase
                 new UniprotWormConverter(w, Model.getInstanceByName("genomic"));
         converter.setUniprotOrganisms("6239 6238");
         converter.setLoadfragments("true");
+        converter.setCanonicalOptional(canonicalLines == null ? "true" : "false");
         if (canonicalLines != null) {
             File f = File.createTempFile("canonical", ".tsv");
             f.deleteOnExit();
@@ -163,11 +165,32 @@ public class UniprotWormConverterTest extends TestCase
     }
 
     public void testNoMatchingIsoformMeansNoCanonicalAndNoFeatures() throws Exception {
-        MockItemWriter w = runWithCanonical("");
+        MockItemWriter w = runWithCanonical("O45700\tCE00000\tmd5\n");
         Map<String, org.intermine.xml.full.Item> proteins = proteinsOf(w);
         for (String id : new String[] {"CE16290", "CE99999"}) {
             assertEquals("false", proteins.get(id).getAttribute("isUniprotCanonical").getValue());
             assertEquals(0, featuresOf(w, proteins.get(id)));
+        }
+    }
+
+    public void testMissingCanonicalFileFails() throws Exception {
+        MockItemWriter w = new MockItemWriter(new HashMap<String, Item>());
+        UniprotWormConverter converter =
+                new UniprotWormConverter(w, Model.getInstanceByName("genomic"));
+        converter.setUniprotOrganisms("6239 6238");
+        File dir = new File(getClass().getClassLoader().getResource("6239_uniprot_sprot.xml").toURI())
+                .getParentFile();
+        try {
+            converter.process(dir);
+            fail("process must fail without canonical.file");
+        } catch (RuntimeException expected) {
+            assertTrue(expected.getMessage().contains("canonical.file"));
+        }
+        try {
+            converter.setCanonicalFile("/nonexistent/canonical.tsv");
+            fail("an unreadable canonical.file must fail");
+        } catch (RuntimeException expected) {
+            assertTrue(expected.getMessage().contains("missing"));
         }
     }
 

@@ -163,7 +163,15 @@ public class Protein2iprWormConverter extends BioFileConverter
             throw new BuildException("osAlias attribute is not set");
         } else {
             getProteinIds();
+            // uniprot-worm sets isUniprotCanonical; none true means it ran without its canonical.file
+            if (canonicalProteins.isEmpty()) {
+                throw new BuildException("no loaded Protein has isUniprotCanonical = true among "
+                        + accessionToProteins.size() + " accessions; uniprot-worm must run first"
+                        + " with its canonical.file");
+            }
         }
+        LOG.info("Canonical proteins (isUniprotCanonical) found in the object store: "
+                + canonicalProteins.size());
         LOG.info("Found " + accessionToProteins.size() + " protein accessions.");
 
         Iterator<String[]> iterator = FormattedTextParser.parseTabDelimitedReader(reader);

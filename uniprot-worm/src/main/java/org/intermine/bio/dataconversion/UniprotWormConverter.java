@@ -85,6 +85,11 @@ public class UniprotWormConverter extends BioDirectoryConverter
     // (file given as canonical.file, made by canonical_proteins.py); null when not configured
     private Map<String, Set<String>> canonicalProteins = null;
     private int canonicalSet = 0;
+    // canonical.file is required unless canonical.optional is true
+    private boolean canonicalOptional = false;
+    private String canonicalFilePath = null;
+    private int canonicalFileRows = 0;
+    private final Set<String> canonicalAccessionsUsed = new HashSet<String>();
     private int noCanonicalEntries = 0;
     private int featuresDropped = 0;
 
@@ -121,6 +126,14 @@ public class UniprotWormConverter extends BioDirectoryConverter
     @Override
     public void process(File dataDir) throws Exception {
 
+        // The integrate plugin passes only value= of a project.xml property to the converter, so a
+        // canonical.file given with location= never reaches setCanonicalFile. Without this check
+        // the converter would silently fall back to "one protein = canonical" for every entry.
+        if (canonicalProteins == null && !canonicalOptional) {
+            throw new RuntimeException("canonical.file was not set (project.xml property"
+                    + " canonical.file must use value=, not location=); set canonical.optional=true"
+                    + " to load without it");
+        }
         try {
             datasourceRefId = getDataSource("UniProt");
             setOntology("UniProtKeyword");
@@ -324,6 +337,11 @@ public class UniprotWormConverter extends BioDirectoryConverter
      * @param file path of the file made by canonical_proteins.py
      */
     public void setCanonicalFile(String file) {
+        File f = new File(file);
+        if (!f.isFile() || f.length() == 0) {
+            throw new RuntimeException("canonical.file " + file + " is missing or empty");
+        }
+        canonicalFilePath = file;
         canonicalProteins = new HashMap<String, Set<String>>();
         try (BufferedReader in = new BufferedReader(new InputStreamReader(
                 new FileInputStream(file), "UTF-8"))) {
@@ -337,13 +355,26 @@ public class UniprotWormConverter extends BioDirectoryConverter
                         canonicalProteins.put(cols[0].trim(), ids);
                     }
                     ids.add(cols[1].trim());
+                    canonicalFileRows++;
                 }
             }
         } catch (IOException e) {
             throw new RuntimeException("cannot read canonical.file " + file, e);
         }
+        if (canonicalProteins.isEmpty()) {
+            throw new RuntimeException("canonical.file " + file + " has no accession rows");
+        }
         LOG.info("Canonical WormBase proteins read for " + canonicalProteins.size()
-                + " accessions");
+                + " accessions from " + file + " (" + canonicalFileRows + " rows)");
+    }
+
+    /**
+     * Allows the converter to run without canonical.file (one protein per entry = canonical,
+     * several = none). Only for tests and sources without WormBase protein ids.
+     * @param optional "true" to allow a missing canonical.file
+     */
+    public void setCanonicalOptional(String optional) {
+        this.canonicalOptional = "true".equalsIgnoreCase(optional);
     }
 
     /**
@@ -351,6 +382,18 @@ public class UniprotWormConverter extends BioDirectoryConverter
      */
     @Override
     public void close() throws Exception {
+        if (canonicalProteins != null) {
+            LOG.info("canonical.file " + canonicalFilePath + ": " + canonicalProteins.size()
+                    + " accessions, " + canonicalFileRows + " rows, accessions used by entries: "
+                    + canonicalAccessionsUsed.size() + ", proteins marked canonical: "
+                    + canonicalSet);
+            if (canonicalAccessionsUsed.isEmpty()) {
+                throw new RuntimeException("canonical.file " + canonicalFilePath
+                        + " was read but none of its accessions matched a loaded entry");
+            }
+        } else {
+            LOG.warn("canonical.file not used (canonical.optional is true)");
+        }
         LOG.info("WormBase protein ids named by entries: " + claimedProteinIds.size()
                 + ", extra proteins stored for entries naming several ids: " + aliasCount
                 + ", entries skipped because their ids belong to earlier entries: "
@@ -899,6 +942,7 @@ public class UniprotWormConverter extends BioDirectoryConverter
             } else {
                 Set<String> known = canonicalProteins.get(uniprotEntry.getPrimaryAccession());
                 if (known != null) {
+                    canonicalAccessionsUsed.add(uniprotEntry.getPrimaryAccession());
                     for (String id : proteinIds) {
                         if (known.contains(id)) {
                             ids.add(id);
