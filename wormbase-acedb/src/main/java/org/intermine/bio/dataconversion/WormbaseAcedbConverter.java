@@ -105,7 +105,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
 	private String rejectFilePath = null;
 	private String keyFilePath = null;
 
-	// Overridden by setDataSet()
+	// Default DataSet title, replaced by the data.set source property (setDataSet())
 	private static final String DATASET_TITLE = "WormBaseAcedbConverter"; //"Add DataSet.title here";
     private static final String DATA_SOURCE_NAME = "AceDB XML"; //"Add DataSource.name here";
 
@@ -777,19 +777,19 @@ public class WormbaseAcedbConverter extends BioFileConverter
     }
 
     /**
-     * Sets the dataset for this instance
-     * @param datasource
+     * Sets the DataSet title of this source (project.xml property data.set). Every item the converter stores
+     * is then linked to a DataSet with this title; without it all sources share DATASET_TITLE.
+     * @param dataSet DataSet title, ignored when empty
      */
-    // public void setDataSet(String dataSet){
-    // 	System.out.println("DataSet set to:"+dataSet); // DELETE
-    // 	String dataSourceRefID = getDataSource(DATA_SOURCE_NAME);
-    //     String dataSetRefID = getDataSet(dataSet, dataSourceRefID);
+    public void setDataSet(String dataSet) {
+        if (dataSet == null || dataSet.trim().isEmpty()) {
+            return;
+        }
+        String dataSourceRefId = getDataSource(DATA_SOURCE_NAME);
+        String dataSetRefId = getDataSet(dataSet.trim(), dataSourceRefId);
+        setStoreHook(new BioStoreHook(model, dataSetRefId, dataSourceRefId, getSequenceOntologyRefId()));
+    }
 
-    // 	BioStoreHook hook = (BioStoreHook) this.storeHook;
-    // 	hook.setDataSet(dataSetRefID);
-    // } Paulo Nuin 2016
-
- 
     // ---- Generic synonym.*, xref.* and join.* mappings ----
 
     private enum MappingKind { SYNONYM, XREF, JOIN }
