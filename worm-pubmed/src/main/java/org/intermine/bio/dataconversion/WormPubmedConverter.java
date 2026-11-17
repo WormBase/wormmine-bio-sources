@@ -1,14 +1,19 @@
 package org.intermine.bio.dataconversion;
 
 import java.io.BufferedInputStream;
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.Reader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 
 import javax.xml.stream.XMLInputFactory;
@@ -24,13 +29,18 @@ import org.intermine.xml.full.Item;
 /**
  * Loads PubMed records fetched earlier with efetch (rettype=abstract, retmode=xml; files may be gzipped, several
  * PubmedArticleSet files in one directory) as Publication items that carry the PubMed id as their key. The items
- * merge into the Publications that the WormBase Paper source created from the same PMID. Which source wins a field
- * that both set is decided in genomic_priorities.properties (WormBase first), so PubMed only fills what is missing:
- * abstract, DOI, MeSH headings, and title/journal/volume/issue/pages/year/month for papers that lack them.
+ * merge into the Publications that the WormBase Paper source created from the same PMID.
  *
- * Authors are not loaded unless pubmed.loadAuthors is true: Publication.authors is a collection, collections are
- * merged as a union, and a PubMed author name ("Smith AB") that differs in spelling from the WormBase one would add a
- * second Author to papers that already have a complete author list.
+ * Fill-only: the object store integration cannot do this by itself. A source that has a priority entry for a field
+ * wins even with a null value (the data tracker records every field of a stored item as set by its source), and
+ * without a priority entry two different non-null values abort the load ("Conflicting values for field"). So the
+ * converter reads the list of fields that the WormBase paper already has (pubmed.wormbaseFieldsFile, made by
+ * prep/wb_paper_fields.py) and leaves those fields out of the PubMed item. What is left is the abstract, the MeSH
+ * headings, the issue (not in the WormBase mapping) and whatever bibliographic field a paper lacks.
+ *
+ * Authors: Publication.authors is a collection and collections are merged as a union, so PubMed authors on a paper that
+ * already has WormBase authors would add a second Author for every spelling difference. pubmed.loadAuthors is
+ * "missing" (default: only for papers whose WormBase record has no authors), "true" (always) or "false".
  *
  * Unlike EntrezPublicationsRetriever this converter does not query the object store and does not select only
  * publications with a missing title, year or first author, so the abstract and MeSH headings are loaded for every PMID in
@@ -41,11 +51,13 @@ public class WormPubmedConverter extends BioFileConverter
     private static final Logger LOG = Logger.getLogger(WormPubmedConverter.class);
     // same limit as EntrezPublicationsRetriever (index size on Publication.abstractText)
     private static final int MAX_ABSTRACT = 2712;
-    private boolean loadAuthors = false;
+    private String loadAuthors = "missing";
+    private String wormbaseFieldsFile;
+    private Map<String, Set<String>> wormbaseFields;
     private final Map<String, Item> meshTerms = new HashMap<String, Item>();
     private final Map<String, Item> authors = new HashMap<String, Item>();
     private final Map<String, Boolean> seen = new HashMap<String, Boolean>();
-    private int records, duplicates, withAbstract, withMesh, withDoi, noPmid;
+    private int records, duplicates, withAbstract, withMesh, withDoi, noPmid, withAuthors, skippedWormbase;
 
     /**
      * @param writer the ItemWriter used to handle the resultant items
@@ -56,13 +68,63 @@ public class WormPubmedConverter extends BioFileConverter
                 "https://www.nlm.nih.gov/databases/download/terms_and_conditions.html");
     }
 
-    /** @param loadAuthors true to create Author items and Publication.authors from PubMed */
+    /** @param loadAuthors "missing" (default), "true" or "false": when to create Author items from PubMed */
     public void setPubmedLoadAuthors(String loadAuthors) {
-        this.loadAuthors = "true".equalsIgnoreCase(loadAuthors);
+        if (!"missing".equals(loadAuthors) && !"true".equals(loadAuthors) && !"false".equals(loadAuthors)) {
+            throw new IllegalArgumentException("pubmed.loadAuthors must be missing, true or false: " + loadAuthors);
+        }
+        this.loadAuthors = loadAuthors;
+    }
+
+    /**
+     * @param file tab separated "PMID, comma separated fields the WormBase paper has" (title, journal, volume, issue,
+     *        pages, year, month, doi, firstAuthor, authors); PubMed values for those fields are not loaded
+     */
+    public void setPubmedWormbaseFieldsFile(String file) {
+        this.wormbaseFieldsFile = file;
+    }
+
+    private void loadWormbaseFields() throws Exception {
+        wormbaseFields = new HashMap<String, Set<String>>();
+        if (wormbaseFieldsFile == null) {
+            return;
+        }
+        BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(wormbaseFieldsFile),
+                StandardCharsets.UTF_8));
+        try {
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] f = line.split("\t", -1);
+                if (f.length < 2 || f[0].isEmpty()) {
+                    continue;
+                }
+                Set<String> fields = new HashSet<String>();
+                for (String n : f[1].split(",")) {
+                    if (!n.isEmpty()) {
+                        fields.add(n);
+                    }
+                }
+                wormbaseFields.put(f[0], fields);
+            }
+        } finally {
+            r.close();
+        }
+    }
+
+    private boolean wormbaseHas(String pmid, String field) {
+        if (wormbaseFieldsFile == null) {
+            // nothing known about the WormBase papers: authors are never added by guess, other fields are not skipped
+            return "authors".equals(field);
+        }
+        Set<String> f = wormbaseFields.get(pmid);
+        return f != null && f.contains(field);
     }
 
     @Override
     public void process(Reader reader) throws Exception {
+        if (wormbaseFields == null) {
+            loadWormbaseFields();
+        }
         File current = getCurrentFile();
         InputStream in;
         if (current != null) {
@@ -199,14 +261,14 @@ public class WormPubmedConverter extends BioFileConverter
         }
         Item pub = createItem("Publication");
         pub.setAttribute("pubMedId", pmid);
-        set(pub, "title", title);
-        set(pub, "journal", journal);
-        set(pub, "volume", volume);
-        set(pub, "issue", issue);
-        set(pub, "pages", pages);
-        set(pub, "year", year);
-        set(pub, "month", month);
-        set(pub, "doi", doi);
+        setUnlessWormbase(pub, pmid, "title", title);
+        setUnlessWormbase(pub, pmid, "journal", journal);
+        setUnlessWormbase(pub, pmid, "volume", volume);
+        setUnlessWormbase(pub, pmid, "issue", issue);
+        setUnlessWormbase(pub, pmid, "pages", pages);
+        setUnlessWormbase(pub, pmid, "year", year);
+        setUnlessWormbase(pub, pmid, "month", month);
+        setUnlessWormbase(pub, pmid, "doi", doi);
         if (abs.length() > 0) {
             withAbstract++;
             String a = abs.toString();
@@ -231,8 +293,9 @@ public class WormPubmedConverter extends BioFileConverter
             }
         }
         if (!authorNames.isEmpty()) {
-            set(pub, "firstAuthor", authorNames.get(0));
-            if (loadAuthors) {
+            setUnlessWormbase(pub, pmid, "firstAuthor", authorNames.get(0));
+            if ("true".equals(loadAuthors) || ("missing".equals(loadAuthors) && !wormbaseHas(pmid, "authors"))) {
+                withAuthors++;
                 for (String a : authorNames) {
                     Item au = authors.get(a);
                     if (au == null) {
@@ -247,10 +310,15 @@ public class WormPubmedConverter extends BioFileConverter
         store(pub);
     }
 
-    private static void set(Item item, String name, String value) {
-        if (value != null && !value.trim().isEmpty()) {
-            item.setAttribute(name, value.trim());
+    private void setUnlessWormbase(Item item, String pmid, String name, String value) {
+        if (value == null || value.trim().isEmpty()) {
+            return;
         }
+        if (wormbaseHas(pmid, name)) {
+            skippedWormbase++;
+            return;
+        }
+        item.setAttribute(name, value.trim());
     }
 
     private static String join(List<String> path) {
@@ -291,6 +359,7 @@ public class WormPubmedConverter extends BioFileConverter
         }
         LOG.info("worm-pubmed: " + records + " publications, " + duplicates + " duplicate records skipped, " + noPmid
                 + " without PMID, " + withAbstract + " with abstract, " + withMesh + " with MeSH, " + withDoi
-                + " with DOI, " + meshTerms.size() + " MeSH terms, " + authors.size() + " authors");
+                + " with DOI, " + meshTerms.size() + " MeSH terms, " + withAuthors + " publications given PubMed authors ("
+                + authors.size() + " Author items), " + skippedWormbase + " field values left out because the WormBase paper has them");
     }
 }

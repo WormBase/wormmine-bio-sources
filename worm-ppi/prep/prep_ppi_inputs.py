@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Inputs of the worm-ppi source, built from the WormBase dumps and the BioGRID tab3 file.
 
-usage: prep_ppi_inputs.py <WS dump dir (Gene/Paper/Interaction .xml.gz)> <BioGRID C. elegans tab3.txt> <out dir>
+usage: prep_ppi_inputs.py <WS dump dir (Gene/Paper/Interaction .xml.gz)> <BioGRID C. elegans tab3.txt> <out dir> [gene_ids.txt]
+
+The optional gene_ids.txt (one WBGene id per line, the list the Gene source loads) restricts the gene table, so that no
+interaction refers to a gene the mine does not have (an organism-less Gene stub otherwise).
 
 writes
   worm_gene_ids.tsv         C. elegans genes: WBGene, sequence name, public name, NCBI gene id, UniProt accessions
@@ -14,6 +17,7 @@ import csv, gzip, itertools, os, re, sys
 from collections import defaultdict
 
 dump, biogrid, out = sys.argv[1:4]
+only = set(open(sys.argv[4]).read().split()) if len(sys.argv) > 4 else None
 os.makedirs(out, exist_ok=True)
 
 
@@ -43,6 +47,8 @@ for t in objects(os.path.join(dump, "Gene.xml.gz"), "Gene"):
     if not m or first(r"<Identity>.*?<Species>([^<\n]+)", t) != "Caenorhabditis elegans":
         continue
     g = m.group(1)
+    if only is not None and g not in only:
+        continue
     seq = first(r"<Sequence_name>\s*<Gene_name>([^<]+)", t)
     pub = first(r"<Public_name>\s*<Gene_name>([^<]+)", t)
     ncbi = first(r"<Database>NCBI\s*<Database_field>gene\s*<Text>(\d+)", t)
