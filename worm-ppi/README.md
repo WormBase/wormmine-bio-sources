@@ -10,6 +10,7 @@ which this model does not have). Source type `worm-ppi`, one project.xml source 
   xref, then UniProt, then the orf/gene name alias. An identifier must map to exactly one gene; a record is skipped when
   a participant does not resolve.
 * `ppi.exclude` = lines `WBGeneA|WBGeneB|PMID` of records to skip because WormBase (or, for IntAct, BioGRID) has them.
+* `ppi.doi.pmid` (IntAct, optional) = lines `doi<TAB>PMID<TAB>title` made by `support/pubreact/intact_doi_pmid.py`. An experiment whose paper IntAct gives by DOI only gets the PubMed id of that DOI (the Publication then merges with the PubMed record and worm-pubmed fills it); a DOI without PMID keeps a DOI-only Publication with the title of the file (given only for DOIs no WormBase paper has).
 * `ppi.source`, `ppi.dataset`.
 
 Interaction identifiers are `BioGRID:<id>` and the IntAct id (`EBI-...`, `-n` suffix for the pairs of a multi-participant

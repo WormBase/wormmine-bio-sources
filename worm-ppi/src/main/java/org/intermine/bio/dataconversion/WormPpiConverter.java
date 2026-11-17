@@ -4,6 +4,7 @@ import java.io.BufferedInputStream;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -53,6 +54,12 @@ public class WormPpiConverter extends BioFileConverter
     private String format;
     private String geneIdFile;
     private String excludeFile;
+    private String doiPmidFile;
+    // lower case DOI -> PMID (support/pubreact/intact_doi_pmid.py): the paper of an IntAct experiment that IntAct gives by DOI only
+    private final Map<String, String> doiToPmid = new HashMap<String, String>();
+    // lower case DOI -> title, for the DOIs without a PMID (the title is only given for a DOI that no WormBase paper has,
+    // because two sources giving different titles to one Publication abort the integration)
+    private final Map<String, String> doiTitles = new HashMap<String, String>();
     private String dataSourceName = "BioGRID";
     private String dataSetTitle = "BioGRID interactions";
     private WormGeneResolver resolver;
@@ -84,6 +91,14 @@ public class WormPpiConverter extends BioFileConverter
     /** @param excludeFile lines WBGeneA|WBGeneB|PMID of records to skip, optional */
     public void setPpiExclude(String excludeFile) {
         this.excludeFile = excludeFile;
+    }
+
+    /**
+     * @param file lines DOI, tab, PMID, tab, title (PMID or title may be empty): IntAct experiments whose paper is given by
+     * DOI only get the PubMed id, or else the title; optional
+     */
+    public void setPpiDoiPmid(String file) {
+        this.doiPmidFile = file;
     }
 
     /** @param name DataSource name */
@@ -132,9 +147,32 @@ public class WormPpiConverter extends BioFileConverter
                 r.close();
             }
         }
+        if (doiPmidFile != null) {
+            readDoiPmid();
+        }
         dataSetRefId = getDataSet(dataSetTitle, getDataSource(dataSourceName));
         LOG.info("worm-ppi " + format + ": " + resolver.size() + " genes in the gene table, " + exclude.size()
                 + " records excluded");
+    }
+
+    private void readDoiPmid() throws IOException {
+        BufferedReader r = new BufferedReader(new InputStreamReader(new FileInputStream(doiPmidFile),
+                StandardCharsets.UTF_8));
+        try {
+            String line;
+            while ((line = r.readLine()) != null) {
+                String[] f = line.split("\t");
+                if (f.length >= 2 && f[1].trim().matches("\\d+")) {
+                    doiToPmid.put(f[0].trim().toLowerCase(), f[1].trim());
+                } else if (f.length >= 3 && !f[2].trim().isEmpty()) {
+                    doiTitles.put(f[0].trim().toLowerCase(), f[2].trim());
+                }
+            }
+        } finally {
+            r.close();
+        }
+        LOG.info("worm-ppi: " + doiToPmid.size() + " DOI to PMID pairs and " + doiTitles.size() + " DOI titles read from "
+                + doiPmidFile);
     }
 
     @Override
@@ -250,7 +288,7 @@ public class WormPpiConverter extends BioFileConverter
         for (Element entry : children(doc.getDocumentElement(), "entry")) {
             Map<String, String[]> experiments = new HashMap<String, String[]>();   // id -> {pmid, method}
             for (Element exp : descendants(entry, "experimentDescription")) {
-                experiments.put(exp.getAttribute("id"), new String[] {experimentPublication(exp), experimentMethod(exp)});
+                experiments.put(exp.getAttribute("id"), new String[] {publication(exp), experimentMethod(exp)});
             }
             Map<String, String[]> interactors = new HashMap<String, String[]>();   // id -> {wbgene or null, type, taxon}
             for (Element e : descendants(entry, "interactor")) {
@@ -309,6 +347,24 @@ public class WormPpiConverter extends BioFileConverter
                 ? (gene == null ? "intact.interactors.wormProteinUnresolved" : "intact.interactors.wormProteinResolved")
                 : "intact.interactors.notWormProtein");
         return new String[] {gene, typeLabel, taxon};
+    }
+
+    /**
+     * experimentPublication, with a DOI-only paper turned into its PubMed id when the DOI to PMID file has the DOI.
+     */
+    private String publication(Element exp) {
+        String pub = experimentPublication(exp);
+        if (!pub.startsWith("doi:")) {
+            return pub;
+        }
+        String doi = pub.substring(4);
+        String pmid = doiToPmid.get(doi);
+        if (pmid != null) {
+            count("intact.publication.doiResolvedToPmid");
+            return pmid;
+        }
+        count("intact.publication.doiOnly");
+        return pub;
     }
 
     /**
@@ -403,7 +459,7 @@ public class WormPpiConverter extends BioFileConverter
                 }
             }
             for (Element exp : children(expList, "experimentDescription")) {
-                pmid = experimentPublication(exp);
+                pmid = publication(exp);
                 method = experimentMethod(exp);
                 break;
             }
@@ -535,6 +591,10 @@ public class WormPpiConverter extends BioFileConverter
             if (pmid.startsWith("doi:")) {
                 // an experiment whose paper IntAct gives by DOI only; merges with a paper of the same DOI
                 pub.setAttribute("doi", pmid.substring(4));
+                String title = doiTitles.get(pmid.substring(4));
+                if (title != null) {
+                    pub.setAttribute("title", title);
+                }
             } else {
                 pub.setAttribute("pubMedId", pmid);
             }
