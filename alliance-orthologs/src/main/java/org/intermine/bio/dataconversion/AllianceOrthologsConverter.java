@@ -35,9 +35,11 @@ import org.intermine.xml.full.Item;
  *
  * Nothing in here is organism specific. Which rows are read is set in project.xml:
  * <ul>
- * <li>alliance.organisms: taxon ids of the species the mine is about (required). Only rows whose first
- * gene (Gene1) belongs to one of them are read; the file lists every pair in both directions, so the mine's
- * gene is always Homologue.gene and the partner Homologue.homologue, as in the WormBase and Panther sources.</li>
+ * <li>alliance.organisms: taxon ids of the species the mine is about (required). The file lists every pair in
+ * both directions. The row with the mine's gene first becomes the Homologue mine gene to partner gene; the
+ * row with the partner first becomes the reverse Homologue (partner gene to mine gene), as in the Panther
+ * source, so a query from a human or mouse gene sees its worm orthologues. alliance.reverse = false
+ * stores the forward direction only.</li>
  * <li>alliance.partners: taxon ids allowed for the other gene (empty: any species outside
  * alliance.organisms). WormMine lists the non-nematode species.</li>
  * </ul>
@@ -61,6 +63,7 @@ public class AllianceOrthologsConverter extends BioFileConverter {
 
     private final Set<String> focusTaxa = new HashSet<String>();
     private final Set<String> partnerTaxa = new HashSet<String>();
+    private boolean storeReverse = true;
     private final Set<String> stripPrefixes = new HashSet<String>();
     private final Map<String, String> taxonRemap = new HashMap<String, String>();
     private final Map<String, String> methodAbbreviations = new HashMap<String, String>();
@@ -75,7 +78,8 @@ public class AllianceOrthologsConverter extends BioFileConverter {
     private int rowsOutOfScope = 0;
     private int rowsWrongOrganism = 0;
     private int rowsWrongPartner = 0;
-    private int rowsReverseDirection = 0;
+    private int rowsReverseSkipped = 0;
+    private int homologuesReverse = 0;
     private int rowsDuplicate = 0;
     private int homologuesStored = 0;
 
@@ -98,6 +102,12 @@ public class AllianceOrthologsConverter extends BioFileConverter {
     public void setAlliancePartners(String partners) {
         addTaxa(partnerTaxa, partners);
         LOG.info("Alliance orthologs: alliance.partners = " + partnerTaxa);
+    }
+
+    /** @param reverse "false" to store only the direction mine gene to partner gene (default true) */
+    public void setAllianceReverse(String reverse) {
+        storeReverse = !"false".equalsIgnoreCase(reverse.trim());
+        LOG.info("Alliance orthologs: alliance.reverse = " + storeReverse);
     }
 
     private static void addTaxa(Set<String> target, String value) {
@@ -172,9 +182,10 @@ public class AllianceOrthologsConverter extends BioFileConverter {
         storeGenes();
         storeEvidence();
         LOG.info("Alliance orthologs: rows " + rowsRead + ", out of scope " + rowsOutOfScope
-                + " (Gene1 not of alliance.organisms " + rowsWrongOrganism + ", partner not in alliance.partners "
-                + rowsWrongPartner + ", reverse direction " + rowsReverseDirection + "), duplicate pairs "
-                + rowsDuplicate + ", homologues " + homologuesStored + ", genes " + genes.size());
+                + " (neither gene of alliance.organisms " + rowsWrongOrganism + ", partner not in alliance.partners "
+                + rowsWrongPartner + ", reverse rows skipped by alliance.reverse " + rowsReverseSkipped
+                + "), duplicate pairs " + rowsDuplicate + ", homologues " + homologuesStored + " (reverse "
+                + homologuesReverse + "), genes " + genes.size());
         checkFilters();
     }
 
@@ -196,22 +207,27 @@ public class AllianceOrthologsConverter extends BioFileConverter {
     private void processRow(String[] line) throws ObjectStoreException {
         String taxon1 = taxon(line[2]);
         String taxon2 = taxon(line[6]);
-        if (!focusTaxa.contains(taxon1)) {
+        boolean reverse = !focusTaxa.contains(taxon1);
+        String partnerTaxon = reverse ? taxon1 : taxon2;
+        if (!focusTaxa.contains(reverse ? taxon2 : taxon1)) {
             rowsOutOfScope++;
-            if (focusTaxa.contains(taxon2)) {
-                rowsReverseDirection++;
-            } else {
-                rowsWrongOrganism++;
-            }
+            rowsWrongOrganism++;
             return;
         }
-        if (focusTaxa.contains(taxon2) || (!partnerTaxa.isEmpty() && !partnerTaxa.contains(taxon2))) {
+        if (focusTaxa.contains(partnerTaxon)
+                || (!partnerTaxa.isEmpty() && !partnerTaxa.contains(partnerTaxon))) {
             rowsOutOfScope++;
             rowsWrongPartner++;
             return;
         }
-        String gene1 = getGene(line[0], taxon1, null);
-        String gene2 = getGene(line[4], taxon2, line[5]);
+        if (reverse && !storeReverse) {
+            rowsOutOfScope++;
+            rowsReverseSkipped++;
+            return;
+        }
+        // the symbol is only set for partner genes: the mine's own genes keep the WormBase symbol
+        String gene1 = reverse ? getGene(line[0], taxon1, line[1]) : getGene(line[0], taxon1, null);
+        String gene2 = reverse ? getGene(line[4], taxon2, null) : getGene(line[4], taxon2, line[5]);
         if (gene1 == null || gene2 == null || gene1.equals(gene2)) {
             rowsOutOfScope++;
             return;
@@ -241,6 +257,9 @@ public class AllianceOrthologsConverter extends BioFileConverter {
         }
         store(homologue);
         homologuesStored++;
+        if (reverse) {
+            homologuesReverse++;
+        }
     }
 
     private String taxon(String curie) {
