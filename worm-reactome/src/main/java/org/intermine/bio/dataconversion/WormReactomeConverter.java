@@ -20,7 +20,7 @@ import org.intermine.xml.full.Item;
  * resolve to the same genes, so they add no gene-pathway pair). The Gene item carries primaryIdentifier only and
  * merges with the WormBase gene, no UniProt data is needed.
  *
- * Protein.pathways: with reactome.idType = protein the same converter reads a file of the same layout whose first
+ * Protein.pathways: with reactome.id.type = protein the same converter reads a file of the same layout whose first
  * column is a WormBase protein id (CE, CBP, BM, SRP ids). The deploy step (support/pubreact/protein_reactome.py)
  * makes that file from UniProt2Reactome_All_Levels.txt by replacing each UniProt accession by the WormBase proteins
  * that carry it (all isoforms of an accession are in the pathway: Reactome annotates the accession, not a sequence).
@@ -64,7 +64,7 @@ public class WormReactomeConverter extends BioFileConverter
     /** @param idType gene (default, WBGene ids) or protein (WormBase protein ids, fills Protein.pathways) */
     public void setReactomeIdType(String idType) {
         if (!"gene".equals(idType) && !"protein".equals(idType)) {
-            throw new IllegalArgumentException("reactome.idType must be gene or protein, not " + idType);
+            throw new IllegalArgumentException("reactome.id.type must be gene or protein, not " + idType);
         }
         this.proteinRows = "protein".equals(idType);
     }
