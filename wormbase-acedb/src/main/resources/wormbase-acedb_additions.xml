@@ -691,6 +691,8 @@
         <collection name="sourceRearrangements" referenced-type="Rearrangement" reverse-reference="derivedRearrangements"/>
         <collection name="derivedRearrangements" referenced-type="Rearrangement" reverse-reference="sourceRearrangements"/>
         <collection name="laboratories" referenced-type="Laboratory" reverse-reference="rearrangements"/>
+        <collection name="rearrangementsInside" referenced-type="Rearrangement"/>  <!-- Positive/Rearr_inside: rearrangements known to lie inside this one -->
+        <collection name="rearrangementsOutside" referenced-type="Rearrangement"/>  <!-- Negative/Rearr_outside -->
     </class>
 
     <!-- Antibody (WS298: 3,058). name is the Public_name, e.g. [cgc512]:MSP. -->
