@@ -23,7 +23,14 @@ UniProt lists the WormBase protein ids of an entry:
 - `[taxon].protein-id-dbref = WormBase` (config): the "protein sequence ID" values of that dbReference are the identifiers of
   the proteins of the entry. The first (sorted) id is the `primaryIdentifier` of the entry's Protein; every other id gets a copy
   of its attributes, references and collections (accession, genes, keywords, EC numbers, comments, publications), so no
-  WormBase protein is lost. Features, components, synonyms and cross references stay on the first protein.
+  WormBase protein is lost. Components, synonyms and cross references stay on the first protein.
+- UniProt canonical protein (`canonical.file`, tab separated accession, WormBase protein id, method; made by
+  `support/scripts/deploy/canonical_proteins.py` in WormMine): UniProt coordinates are positions in the UniProt canonical
+  sequence, and the WormBase isoforms that share an accession have other sequences. `Protein.isUniprotCanonical` is true only
+  for the WormBase protein(s) whose sequence equals the UniProt canonical one (md5, length as fallback) and the UniProt
+  features (`UniProtFeature`) are attached only to those. The other proteins keep accession, genes, keywords and so on.
+  Without the file an entry that names one protein marks it canonical, an entry that names several marks none and keeps no
+  features. Entries without WormBase ids (UniProt-only Proteins) stay canonical.
 - An id is given to the first entry that names it (Swiss-Prot is read before TrEMBL); an entry whose ids are all taken is
   skipped.
 - Entries that name WormBase proteins have no sequence, length, md5checksum or molecular weight (WormBase owns them; an entry
@@ -41,6 +48,7 @@ organisms that are not linked-only) is as in the stock source.
       <property name="uniprot.organisms" value="6239 6238 6279 34506"/>
       <property name="src.data.dir" location="&datadir;/uniprot"/>
       <property name="loadfragments" value="true"/>
+      <property name="canonical.file" location="&datadir;/uniprot/canonical_proteins.tsv"/>
     </source>
 
 Input files `<taxon>_uniprot_sprot.xml` and `<taxon>_uniprot_trembl.xml` (support/scripts/deploy/uniprot.sh in WormMine).

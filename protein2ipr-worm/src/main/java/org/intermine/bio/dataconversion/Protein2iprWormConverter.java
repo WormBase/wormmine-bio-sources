@@ -56,11 +56,15 @@ import org.intermine.xml.full.Item;
  * InterPro (ftp://ftp.ebi.ac.uk/pub/databases/interpro/current_release/protein2ipr.dat.gz). Based
  * on the protein2ipr source of InterMine 5.0.6 (author chenyian), with these changes for WormMine:
  * <ul>
- * <li>Protein.primaryAccession is not unique in WormMine (several WormBase proteins carry the
- * accession of one UniProt entry), so the regions are attached to every protein that has the
- * accession, as Protein objects keyed on primaryIdentifier. The accession to protein map comes from
- * the Protein objects already loaded (organisms of protein2ipr.organisms), or from the tab
- * separated file given as proteinFile (accession, primaryIdentifier).</li>
+ * <li>Protein.primaryAccession is not unique in WormMine (several WormBase isoforms carry the
+ * accession of one UniProt entry), and the region coordinates are positions in the UniProt canonical
+ * sequence. Regions with start and end are therefore attached only to the Protein objects (keyed on
+ * primaryIdentifier) with isUniprotCanonical = true, i.e. the WormBase protein whose sequence is the
+ * UniProt canonical one (set by uniprot-worm). The other proteins that carry the accession get the
+ * ProteinDomain link without coordinates: one region without start and end per signature. The
+ * accession to protein map comes from the Protein objects already loaded (organisms of
+ * protein2ipr.organisms), or from the tab separated file given as proteinFile (accession,
+ * primaryIdentifier, optional third column canonical = true or false, default true).</li>
  * <li>the file may be gzipped, and may be a subset of protein2ipr.dat (the lines for other
  * accessions are skipped anyway)</li>
  * <li>signature identifiers of databases that are not known (new InterPro member databases such as
@@ -80,6 +84,10 @@ public class Protein2iprWormConverter extends BioFileConverter
 
     // accession -> primaryIdentifiers of the proteins that carry it
     private Map<String, List<String>> accessionToProteins = new HashMap<String, List<String>>();
+    // primaryIdentifiers of the proteins with the UniProt canonical sequence
+    private Set<String> canonicalProteins = new HashSet<String>();
+    // protein|signature of the regions without coordinates already stored
+    private Set<String> positionless = new HashSet<String>();
     private String proteinFile = null;
     private int unknownDatabase = 0;
     private Set<MultiKey> xrefs = new HashSet<MultiKey>();
@@ -160,6 +168,7 @@ public class Protein2iprWormConverter extends BioFileConverter
 
         Iterator<String[]> iterator = FormattedTextParser.parseTabDelimitedReader(reader);
         int count = 0;
+        int withoutCoordinates = 0;
         int skipped = 0;
         while (iterator.hasNext()) {
             String[] cols = iterator.next();
@@ -174,24 +183,36 @@ public class Protein2iprWormConverter extends BioFileConverter
                 String proteinDomainRefId = getProteinDomain(interproIdentifier);
                 String database = getSource(proteinDomainIdentifier);
                 for (String proteinIdentifier : accessionToProteins.get(proteinAccession)) {
+                    boolean canonical = canonicalProteins.contains(proteinIdentifier);
+                    if (!canonical && !positionless.add(proteinIdentifier + "|"
+                            + proteinDomainIdentifier)) {
+                        continue;
+                    }
                     Item proteinDomainRegion = createItem("ProteinDomainRegion");
                     proteinDomainRegion.setAttribute("identifier", proteinDomainIdentifier);
                     if (database != null) {
                         proteinDomainRegion.setAttribute("database", database);
                     }
-                    proteinDomainRegion.setAttribute("start", start);
-                    proteinDomainRegion.setAttribute("end", end);
+                    // coordinates are positions in the UniProt canonical sequence only
+                    if (canonical) {
+                        proteinDomainRegion.setAttribute("start", start);
+                        proteinDomainRegion.setAttribute("end", end);
+                        count++;
+                    } else {
+                        withoutCoordinates++;
+                    }
                     proteinDomainRegion.setReference("protein", getProtein(proteinIdentifier));
                     proteinDomainRegion.setReference("proteinDomain", proteinDomainRefId);
                     store(proteinDomainRegion);
-                    count++;
                 }
             } else {
                 skipped++;
             }
         }
 
-        LOG.info("Number of protein domain regions: " + count);
+        LOG.info("Number of protein domain regions with coordinates (canonical proteins): " + count);
+        LOG.info("Number of protein domain regions without coordinates (other proteins of an "
+                + "accession): " + withoutCoordinates);
         LOG.info("Lines with a signature of an unknown database: " + unknownDatabase);
         LOG.info("Number of skipped lines: " + skipped);
     }
@@ -267,12 +288,14 @@ public class Protein2iprWormConverter extends BioFileConverter
 
         QueryField qfPrimaryAcc = new QueryField(qcProtein, "primaryAccession");
         QueryField qfPrimaryId = new QueryField(qcProtein, "primaryIdentifier");
+        QueryField qfCanonical = new QueryField(qcProtein, "isUniprotCanonical");
         QueryField qfOrganismTaxonId = new QueryField(qcOrganism, "taxonId");
 
         q.addFrom(qcProtein);
         q.addFrom(qcOrganism);
         q.addToSelect(qfPrimaryAcc);
         q.addToSelect(qfPrimaryId);
+        q.addToSelect(qfCanonical);
 
         ConstraintSet cs = new ConstraintSet(ConstraintOp.AND);
 
@@ -292,12 +315,12 @@ public class Protein2iprWormConverter extends BioFileConverter
         Results results = os.execute(q);
         Iterator<Object> iterator = results.iterator();
         while (iterator.hasNext()) {
-            ResultsRow<String> rr = (ResultsRow<String>) iterator.next();
-            addProtein(rr.get(0), rr.get(1));
+            ResultsRow<Object> rr = (ResultsRow<Object>) iterator.next();
+            addProtein((String) rr.get(0), (String) rr.get(1), Boolean.TRUE.equals(rr.get(2)));
         }
     }
 
-    private void addProtein(String accession, String identifier) {
+    private void addProtein(String accession, String identifier, boolean canonical) {
         if (StringUtils.isEmpty(accession) || StringUtils.isEmpty(identifier)) {
             return;
         }
@@ -309,6 +332,9 @@ public class Protein2iprWormConverter extends BioFileConverter
         if (!identifiers.contains(identifier)) {
             identifiers.add(identifier);
         }
+        if (canonical) {
+            canonicalProteins.add(identifier);
+        }
     }
 
     private void readProteinFile() throws IOException {
@@ -319,7 +345,8 @@ public class Protein2iprWormConverter extends BioFileConverter
             while ((line = in.readLine()) != null) {
                 String[] cols = line.split("\t");
                 if (cols.length >= 2) {
-                    addProtein(cols[0].trim(), cols[1].trim());
+                    addProtein(cols[0].trim(), cols[1].trim(),
+                            cols.length < 3 || "true".equalsIgnoreCase(cols[2].trim()));
                 }
             }
         } finally {

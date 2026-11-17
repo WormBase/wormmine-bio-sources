@@ -155,4 +155,34 @@ public class WormPpiConverterTest extends TestCase
             ex.delete();
         }
     }
+
+    private static String publicationOf(String experimentBody) throws Exception {
+        javax.xml.parsers.DocumentBuilderFactory f = javax.xml.parsers.DocumentBuilderFactory.newInstance();
+        f.setNamespaceAware(true);
+        String xml = "<experimentDescription xmlns=\"http://psi.hupo.org/mi/mif\" id=\"1\">" + experimentBody
+                + "</experimentDescription>";
+        org.w3c.dom.Element e = f.newDocumentBuilder()
+                .parse(new org.xml.sax.InputSource(new java.io.StringReader(xml))).getDocumentElement();
+        return WormPpiConverter.experimentPublication(e);
+    }
+
+    public void testExperimentPublicationFallbacks() throws Exception {
+        String unassigned = "<bibref><xref><primaryRef db=\"pubmed\" id=\"unassigned1274\" "
+                + "refType=\"primary-reference\"/>%s</xref></bibref>";
+        // the primaryRef of the bibref is a PubMed id
+        assertEquals("14681455", publicationOf(String.format(unassigned, "").replace("unassigned1274", "14681455")));
+        // unassigned, secondaryRef of the bibref is a PubMed id
+        assertEquals("111", publicationOf(String.format(unassigned,
+                "<secondaryRef db=\"pubmed\" id=\"111\" refType=\"primary-reference\"/>")));
+        // unassigned, the experiment's own xref carries the primary-reference PubMed id (IntAct 'unassigned1274')
+        assertEquals("26780296", publicationOf(String.format(unassigned, "")
+                + "<xref><primaryRef db=\"intact\" id=\"EBI-1\" refType=\"identity\"/>"
+                + "<secondaryRef db=\"pubmed\" id=\"26780296\" refType=\"primary-reference\"/></xref>"));
+        // a see-also PubMed id is another paper: the DOI of the primary-reference is used
+        assertEquals("doi:10.1016/j.cell.2012.11.042", publicationOf(String.format(unassigned, "")
+                + "<xref><primaryRef db=\"doi\" id=\"doi:10.1016/J.Cell.2012.11.042\" refType=\"primary-reference\"/>"
+                + "<secondaryRef db=\"pubmed\" id=\"18692475\" refType=\"see-also\"/></xref>"));
+        // nothing usable
+        assertEquals("", publicationOf(String.format(unassigned, "")));
+    }
 }

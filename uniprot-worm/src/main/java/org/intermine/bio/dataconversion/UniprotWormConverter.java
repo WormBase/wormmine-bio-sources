@@ -27,8 +27,12 @@ import org.xml.sax.InputSource;
 import org.xml.sax.SAXException;
 import org.xml.sax.helpers.DefaultHandler;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
 import java.io.Reader;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,6 +80,13 @@ public class UniprotWormConverter extends BioDirectoryConverter
     private int skippedClaimed = 0;
     private int skippedUnlinked = 0;
     private int aliasCount = 0;
+
+    // UniProt accession -> WormBase protein ids whose sequence is the UniProt canonical sequence
+    // (file given as canonical.file, made by canonical_proteins.py); null when not configured
+    private Map<String, Set<String>> canonicalProteins = null;
+    private int canonicalSet = 0;
+    private int noCanonicalEntries = 0;
+    private int featuresDropped = 0;
 
     private boolean creategenes = true;
     private boolean creatego = false;
@@ -304,6 +315,38 @@ public class UniprotWormConverter extends BioDirectoryConverter
     }
 
     /**
+     * Sets the tab separated file (accession, WormBase protein id, method) that names, for each
+     * UniProt accession, the WormBase protein(s) whose sequence is the UniProt canonical sequence.
+     * UniProt coordinates (features, InterPro regions) are valid on that sequence only, so
+     * isUniprotCanonical is true and the features are attached only to these proteins. Without the
+     * file, an entry that names several WormBase proteins marks none canonical and keeps no
+     * features; an entry that names one protein marks it canonical.
+     * @param file path of the file made by canonical_proteins.py
+     */
+    public void setCanonicalFile(String file) {
+        canonicalProteins = new HashMap<String, Set<String>>();
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                new FileInputStream(file), "UTF-8"))) {
+            String line;
+            while ((line = in.readLine()) != null) {
+                String[] cols = line.split("\t");
+                if (cols.length >= 2) {
+                    Set<String> ids = canonicalProteins.get(cols[0].trim());
+                    if (ids == null) {
+                        ids = new HashSet<String>();
+                        canonicalProteins.put(cols[0].trim(), ids);
+                    }
+                    ids.add(cols[1].trim());
+                }
+            }
+        } catch (IOException e) {
+            throw new RuntimeException("cannot read canonical.file " + file, e);
+        }
+        LOG.info("Canonical WormBase proteins read for " + canonicalProteins.size()
+                + " accessions");
+    }
+
+    /**
      * {@inheritDoc}
      */
     @Override
@@ -311,7 +354,10 @@ public class UniprotWormConverter extends BioDirectoryConverter
         LOG.info("WormBase protein ids named by entries: " + claimedProteinIds.size()
                 + ", extra proteins stored for entries naming several ids: " + aliasCount
                 + ", entries skipped because their ids belong to earlier entries: "
-                + skippedClaimed + ", entries without a WormBase protein id skipped (linked-only): "
+                + skippedClaimed + ", proteins marked UniProt canonical: " + canonicalSet
+                + ", entries whose proteins include no canonical one: " + noCanonicalEntries
+                + ", entries whose features were dropped (no canonical protein): "
+                + featuresDropped + ", entries without a WormBase protein id skipped (linked-only): "
                 + skippedUnlinked);
         super.close();
     }
@@ -738,7 +784,13 @@ public class UniprotWormConverter extends BioDirectoryConverter
 
                 processECNumbers(protein, uniprotEntry);
 
+                // WormBase proteins (isoforms sharing an accession): canonical only if the
+                // sequence equals the UniProt canonical one
+                Set<String> canonicalIds = canonicalIdsOf(uniprotEntry, proteinIds);
                 String isCanonical = (uniprotEntry.isIsoform() ? "false" : "true");
+                if (!proteinIds.isEmpty()) {
+                    isCanonical = String.valueOf(canonicalIds.contains(proteinIds.get(0)));
+                }
                 protein.setAttribute("isUniprotCanonical", isCanonical);
 
                 /* sequence: not for the WormBase proteins. An entry can name several proteins with
@@ -766,8 +818,10 @@ public class UniprotWormConverter extends BioDirectoryConverter
                     protein.setCollection("keywords", uniprotEntry.getKeywords());
                 }
 
-                /* features */
-                processFeatures(protein, uniprotEntry);
+                /* features: on the protein with the UniProt canonical sequence only */
+                List<Item> aliases = createAliasItems(proteinIds);
+                processFeatures(uniprotEntry, featureTargets(protein, aliases,
+                        proteinIds, canonicalIds));
 
                 /* components */
                 if (uniprotEntry.getComponents() != null
@@ -804,7 +858,7 @@ public class UniprotWormConverter extends BioDirectoryConverter
                         processGene(protein, uniprotEntry);
                     }
 
-                    storeAliasProteins(protein, proteinIds);
+                    storeAliasProteins(protein, aliases, proteinIds, canonicalIds);
                     store(protein);
 
                     // create synonyms for accessions and store xrefs and synonyms we've collected
@@ -824,10 +878,68 @@ public class UniprotWormConverter extends BioDirectoryConverter
         // protein carries the accession, genes, keywords and so on, and none is lost by a merge.
         // The sequence, length and molecular weight are not set for these proteins (see above).
         // Features, components, synonyms and cross references stay on the first protein.
-        private void storeAliasProteins(Item protein, List<String> proteinIds)
-            throws ObjectStoreException {
+        private List<Item> createAliasItems(List<String> proteinIds) {
+            List<Item> aliases = new ArrayList<Item>();
             for (int i = 1; i < proteinIds.size(); i++) {
-                Item alias = createItem("Protein");
+                aliases.add(createItem("Protein"));
+            }
+            return aliases;
+        }
+
+        // WormBase proteins of the entry whose sequence is the UniProt canonical one
+        private Set<String> canonicalIdsOf(UniprotWormEntry uniprotEntry, List<String> proteinIds) {
+            Set<String> ids = new HashSet<String>();
+            if (proteinIds.isEmpty()) {
+                return ids;
+            }
+            if (canonicalProteins == null) {
+                if (proteinIds.size() == 1 && uniprotEntry.getProteinIds().size() == 1) {
+                    ids.add(proteinIds.get(0));
+                }
+            } else {
+                Set<String> known = canonicalProteins.get(uniprotEntry.getPrimaryAccession());
+                if (known != null) {
+                    for (String id : proteinIds) {
+                        if (known.contains(id)) {
+                            ids.add(id);
+                        }
+                    }
+                }
+            }
+            if (ids.isEmpty()) {
+                noCanonicalEntries++;
+            }
+            canonicalSet += ids.size();
+            return ids;
+        }
+
+        // the Protein items that get the features: the canonical ones
+        private List<Item> featureTargets(Item protein, List<Item> aliases,
+                List<String> proteinIds, Set<String> canonicalIds) {
+            if (proteinIds.isEmpty()) {
+                return Collections.singletonList(protein);
+            }
+            List<Item> targets = new ArrayList<Item>();
+            for (int i = 0; i < proteinIds.size(); i++) {
+                if (canonicalIds.contains(proteinIds.get(i))) {
+                    targets.add(i == 0 ? protein : aliases.get(i - 1));
+                }
+            }
+            return targets;
+        }
+
+        // One entry can name several WormBase proteins (identical or near identical products of
+        // different transcripts). The first id is the primaryIdentifier of the entry's Protein; the
+        // others get a copy of its attributes, references and collections, so that every WormBase
+        // protein carries the accession, genes, keywords and so on, and none is lost by a merge.
+        // The sequence, length and molecular weight are not set for these proteins (see above);
+        // isUniprotCanonical is true only for the protein(s) with the UniProt canonical sequence.
+        // Features go to the canonical protein(s) only; components, synonyms and cross references
+        // stay on the first protein.
+        private void storeAliasProteins(Item protein, List<Item> aliases, List<String> proteinIds,
+                Set<String> canonicalIds) throws ObjectStoreException {
+            for (int i = 1; i < proteinIds.size(); i++) {
+                Item alias = aliases.get(i - 1);
                 for (Attribute a : protein.getAttributes()) {
                     alias.setAttribute(a.getName(), a.getValue());
                 }
@@ -838,6 +950,8 @@ public class UniprotWormConverter extends BioDirectoryConverter
                     alias.setCollection(l.getName(), new ArrayList<String>(l.getRefIds()));
                 }
                 alias.setAttribute("primaryIdentifier", proteinIds.get(i));
+                alias.setAttribute("isUniprotCanonical",
+                        String.valueOf(canonicalIds.contains(proteinIds.get(i))));
                 store(alias);
                 aliasCount++;
             }
@@ -957,21 +1071,43 @@ public class UniprotWormConverter extends BioDirectoryConverter
             }
         }
 
-        private void processFeatures(Item protein, UniprotWormEntry uniprotEntry)
-            throws SAXException {
+        private void processFeatures(UniprotWormEntry uniprotEntry, List<Item> targets) throws SAXException {
             List<String> featureTypes = CONFIG.getFeatureTypes();
+            if (targets.isEmpty() && !uniprotEntry.getFeatures().isEmpty()) {
+                featuresDropped++;
+            }
             for (Item feature : uniprotEntry.getFeatures()) {
                 // only store the features of interest
                 if (featureTypes.isEmpty() || featureTypes.contains(
                         feature.getAttribute("type").getValue())) {
-                    feature.setReference("protein", protein);
                     try {
-                        store(feature);
+                        for (int i = 0; i < targets.size(); i++) {
+                            Item f = feature;
+                            if (i > 0) {
+                                f = copyFeature(feature);
+                            }
+                            f.setReference("protein", targets.get(i));
+                            store(f);
+                        }
                     } catch (ObjectStoreException e) {
                         throw new SAXException(e);
                     }
                 }
             }
+        }
+
+        private Item copyFeature(Item item) {
+            Item copy = createItem("UniProtFeature");
+            for (Attribute a : item.getAttributes()) {
+                copy.setAttribute(a.getName(), a.getValue());
+            }
+            for (Reference r : item.getReferences()) {
+                copy.setReference(r.getName(), r.getRefId());
+            }
+            for (ReferenceList l : item.getCollections()) {
+                copy.setCollection(l.getName(), new ArrayList<String>(l.getRefIds()));
+            }
+            return copy;
         }
 
         private void processSynonyms(String proteinRefId, UniprotWormEntry uniprotEntry)

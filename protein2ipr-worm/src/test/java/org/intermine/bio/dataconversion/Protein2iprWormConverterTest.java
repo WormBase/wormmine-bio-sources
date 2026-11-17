@@ -9,6 +9,7 @@ import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.GZIPOutputStream;
 
 import junit.framework.TestCase;
@@ -18,7 +19,8 @@ import org.intermine.metadata.Model;
 import org.intermine.model.fulldata.Item;
 
 /**
- * The regions of an accession are attached to every WormBase protein that carries it, as Proteins keyed on
+ * Regions with coordinates are attached only to the WormBase protein with the UniProt canonical sequence; the other
+ * proteins of the accession get the domain link without start and end; Proteins are keyed on
  * primaryIdentifier; the file may be gzipped; a signature of a database that is not known does not stop the run.
  */
 public class Protein2iprWormConverterTest extends TestCase
@@ -39,23 +41,42 @@ public class Protein2iprWormConverterTest extends TestCase
     }
 
     private void check(List<org.intermine.xml.full.Item> items) {
-        int regions = 0;
+        int withCoordinates = 0;
+        int without = 0;
         List<String> proteins = new ArrayList<String>();
+        Map<String, String> proteinOf = new HashMap<String, String>();
         for (org.intermine.xml.full.Item item : items) {
-            if ("ProteinDomainRegion".equals(item.getClassName())) {
-                regions++;
-            } else if ("Protein".equals(item.getClassName())) {
+            if ("Protein".equals(item.getClassName())) {
                 assertNull(item.getAttribute("primaryAccession"));
-                proteins.add(item.getAttribute("primaryIdentifier").getValue());
+                String id = item.getAttribute("primaryIdentifier").getValue();
+                proteins.add(id);
+                proteinOf.put(item.getIdentifier(), id);
             }
         }
-        // O45700: 2 lines x 2 proteins, A8WIT6: 1 line x 1 protein, Q99999 is not loaded
-        assertEquals(5, regions);
+        for (org.intermine.xml.full.Item item : items) {
+            if ("ProteinDomainRegion".equals(item.getClassName())) {
+                String id = proteinOf.get(item.getReference("protein").getRefId());
+                if (item.getAttribute("start") != null) {
+                    withCoordinates++;
+                    assertTrue(id + " is not canonical", "CE99999".equals(id) || "CBP39702".equals(id));
+                    assertNotNull(item.getAttribute("end"));
+                } else {
+                    without++;
+                    assertEquals("CE16290", id);
+                    assertNull(item.getAttribute("end"));
+                }
+            }
+        }
+        // O45700 names CE16290 and CE99999 but only CE99999 has the UniProt canonical sequence:
+        // CE99999 gets 2 regions with coordinates, CE16290 one region per signature without them;
+        // A8WIT6: 1 region for CBP39702; Q99999 is not loaded
+        assertEquals(3, withCoordinates);
+        assertEquals(2, without);
         assertEquals(3, proteins.size());
         assertTrue(proteins.containsAll(java.util.Arrays.asList("CE16290", "CE99999", "CBP39702")));
     }
 
-    public void testRegionsGoToEveryProteinOfTheAccession() throws Exception {
+    public void testCoordinatesOnlyOnTheCanonicalProtein() throws Exception {
         check(run(resource("protein2ipr_sample.dat")));
     }
 
