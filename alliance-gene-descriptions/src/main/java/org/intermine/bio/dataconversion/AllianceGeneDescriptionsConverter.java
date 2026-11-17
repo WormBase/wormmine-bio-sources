@@ -49,6 +49,7 @@ public class AllianceGeneDescriptionsConverter extends BioFileConverter {
     private static final String DATA_SOURCE_NAME = "Alliance of Genome Resources";
     private static final String CONFIG_FILE = "alliance-gene-descriptions_config.properties";
     private static final String HEADER_FIRST_COLUMN = "geneId";
+    private static final int MIN_ROWS_FOR_FILTER_CHECK = 10000;
 
     private static final String COL_GENE_ID = "geneId";
     private static final String COL_PROVIDER = "dataProvider";
@@ -62,9 +63,11 @@ public class AllianceGeneDescriptionsConverter extends BioFileConverter {
     private final Set<String> stripPrefixes = new HashSet<String>();
     private final Map<String, String> providerTaxon = new HashMap<String, String>();
 
+    private boolean fieldsConfigured = false;
     private int rows = 0;
     private int outOfScope = 0;
     private int stored = 0;
+    private int textsLeftOut = 0;
 
     /**
      * @param writer an ItemWriter used to handle Items created
@@ -80,6 +83,7 @@ public class AllianceGeneDescriptionsConverter extends BioFileConverter {
         if (StringUtils.isNotBlank(organisms)) {
             taxa.addAll(Arrays.asList(organisms.trim().split("[\\s,]+")));
         }
+        LOG.info("Alliance gene descriptions: alliance.organisms = " + taxa);
     }
 
     /** @param columns space separated description columns to load */
@@ -93,6 +97,8 @@ public class AllianceGeneDescriptionsConverter extends BioFileConverter {
                 fields.add(column);
             }
         }
+        fieldsConfigured = StringUtils.isNotBlank(columns);
+        LOG.info("Alliance gene descriptions: alliance.description.fields = " + fields);
     }
 
     private void loadConfig() {
@@ -135,13 +141,24 @@ public class AllianceGeneDescriptionsConverter extends BioFileConverter {
                 for (int i = 0; i < line.length; i++) {
                     columnIndex.put(line[i].trim(), i);
                 }
+                for (String column : fields) {
+                    if (!columnIndex.containsKey(column)) {
+                        throw new IllegalStateException("alliance.description.fields names " + column
+                                + ", which is not a column of the input file");
+                    }
+                }
                 continue;
             }
             rows++;
             processRow(line, columnIndex);
         }
         LOG.info("Alliance gene descriptions: rows " + rows + ", out of scope " + outOfScope
-                + ", genes stored " + stored);
+                + ", texts left out by alliance.description.fields " + textsLeftOut + ", genes stored " + stored);
+        if (fieldsConfigured && fields.size() < DESCRIPTION_COLUMNS.length && rows >= MIN_ROWS_FOR_FILTER_CHECK
+                && textsLeftOut == 0) {
+            throw new IllegalStateException("alliance.description.fields " + fields + " is configured but left out "
+                    + "no text of " + rows + " rows; the filter is not working");
+        }
     }
 
     private void processRow(String[] line, Map<String, Integer> columnIndex) throws ObjectStoreException {
@@ -163,9 +180,14 @@ public class AllianceGeneDescriptionsConverter extends BioFileConverter {
         boolean any = false;
         for (String column : DESCRIPTION_COLUMNS) {
             String text = value(line, columnIndex, column);
-            if (fields.contains(column) && !text.isEmpty() && !"-".equals(text)) {
+            if (text.isEmpty() || "-".equals(text)) {
+                continue;
+            }
+            if (fields.contains(column)) {
                 gene.setAttribute(column, text);
                 any = true;
+            } else {
+                textsLeftOut++;
             }
         }
         if (!any) {
