@@ -98,6 +98,12 @@
         <collection name="people" referenced-type="Person" reverse-reference="laboratories"/>
     </class>
 
+    <!-- GFF3 pre_miRNA features carry the ID Transcript:<name> of the AceDB Transcript they describe. The stock model has PreMiRNA
+         extend SequenceFeature only, so the GFF3 PreMiRNA and the AceDB Transcript (key Transcript.primaryIdentifier) were two
+         objects with one primaryIdentifier (31 in build 3). With Transcript as a superclass they merge into one PreMiRNA, as MRNA,
+         NcRNA and the other transcript classes do. -->
+    <class name="PreMiRNA" extends="Transcript" is-interface="true"/>
+
     <class name="Transcript" is-interface="true">
         <attribute name="method" type="java.lang.String"/>
         <attribute name="transcriptType" type="java.lang.String"/>
