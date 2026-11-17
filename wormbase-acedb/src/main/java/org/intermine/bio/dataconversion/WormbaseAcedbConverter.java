@@ -787,8 +787,12 @@ public class WormbaseAcedbConverter extends BioFileConverter
         }
         String dataSourceRefId = getDataSource(DATA_SOURCE_NAME);
         String dataSetRefId = getDataSet(dataSet.trim(), dataSourceRefId);
-        setStoreHook(new BioStoreHook(model, dataSetRefId, dataSourceRefId, getSequenceOntologyRefId()));
+        defaultStoreHook = new BioStoreHook(model, dataSetRefId, dataSourceRefId, getSequenceOntologyRefId());
+        setStoreHook(defaultStoreHook);
     }
+
+    /** The hook that tags every item with the data.set DataSet; null until data.set is given. */
+    private BioStoreHook defaultStoreHook = null;
 
     // ---- Generic synonym.*, xref.* and join.* mappings ----
 
@@ -1175,6 +1179,25 @@ public class WormbaseAcedbConverter extends BioFileConverter
     private final Set<String> loadedGeneIds = new HashSet<String>();
     private final Map<String, Item> evidenceByAnalysis = new HashMap<String, Item>();
     private int homologuesStored = 0;
+    private int homologuesSkippedSpecies = 0;
+    /** Species names (project.xml property homologue.skip.species, comma separated) whose links are not loaded. */
+    private final Set<String> homologueSkipSpecies = new HashSet<String>();
+    private final Map<String, String> speciesByGeneId = new HashMap<String, String>();
+
+    /**
+     * Species whose Homologue links are left to another source (alliance-orthologs loads the human, mouse, rat,
+     * zebrafish, fly and yeast pairs with method lists and best flags, so a full build would otherwise hold
+     * every such pair twice). Names as in Gene_info/Species, comma separated, e.g. "Homo sapiens, Mus musculus".
+     * @param species comma separated species names
+     */
+    public void setHomologueSkipSpecies(String species) {
+        homologueSkipSpecies.clear();
+        for (String name : species.split(",")) {
+            if (!name.trim().isEmpty()) {
+                homologueSkipSpecies.add(name.trim());
+            }
+        }
+    }
     private int homologuesDroppedUnloaded = 0;
 
     /**
@@ -1185,6 +1208,9 @@ public class WormbaseAcedbConverter extends BioFileConverter
     private void collectHomologues(Document doc, String geneId) throws Exception {
         loadedGeneIds.add(geneId);
         String species = geneSpeciesExpr.evaluate(doc).trim();
+        if (!homologueSkipSpecies.isEmpty()) {
+            speciesByGeneId.put(geneId, species);
+        }
         if (!ELEGANS.equals(species) || TIER3_GENE.matcher(geneId).matches()) {
             return;
         }
@@ -1199,6 +1225,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
             Node entry = entries.item(i);
             Node first = entry.getFirstChild();
             String targetId = first == null ? "" : first.getTextContent().trim();
+            targetId = normaliseGeneId(targetId);
             if (targetId.isEmpty() || targetId.equals(geneId) || TIER3_GENE.matcher(targetId).matches()) {
                 continue;
             }
@@ -1224,6 +1251,23 @@ public class WormbaseAcedbConverter extends BioFileConverter
         }
     }
 
+    /** Gene id prefixes that Gene.xml puts on other species' genes and Panther and Alliance do not. */
+    private static final String[] DROPPED_GENE_PREFIXES = {"FB:", "SGD:", "ZFIN:"};
+
+    /**
+     * The Gene primaryIdentifier form shared with Panther and alliance-orthologs: FB:FBgn0000001 becomes
+     * FBgn0000001, SGD:S000000001 S000000001, ZFIN:ZDB-GENE-x ZDB-GENE-x; HGNC:, MGI: and RGD: ids stay.
+     * gene_mapping.properties does the same for the Gene's own primaryIdentifier.
+     */
+    static String normaliseGeneId(String id) {
+        for (String prefix : DROPPED_GENE_PREFIXES) {
+            if (id.startsWith(prefix)) {
+                return id.substring(prefix.length());
+            }
+        }
+        return id;
+    }
+
     private static boolean isElement(Node node, String name) {
         return node.getNodeType() == Node.ELEMENT_NODE && name.equals(((Element) node).getTagName());
     }
@@ -1234,17 +1278,39 @@ public class WormbaseAcedbConverter extends BioFileConverter
      * shared by all Homologues of that analysis (as the Panther source does).
      */
     private void storeHomologues() throws Exception {
+        // Homologues carry the "WormBase orthologue and paralogue predictions" DataSet alone: the data.set hook
+        // is replaced while they are stored, otherwise each one is also tagged with the Gene source DataSet.
+        if (defaultStoreHook != null) {
+            setStoreHook(new BioStoreHook(model, getHomologueDataSet(), getDataSource(DATA_SOURCE_NAME),
+                    getSequenceOntologyRefId()));
+        }
+        try {
+            storeHomologueLinks();
+        } finally {
+            if (defaultStoreHook != null) {
+                setStoreHook(defaultStoreHook);
+            }
+        }
+    }
+
+    private void storeHomologueLinks() throws Exception {
         // Assumes one Gene source run: targets loaded by another run are dropped below.
         for (HomologueLink link : homologueLinks) {
             if (!loadedGeneIds.contains(link.homologueId)) {
                 homologuesDroppedUnloaded++;
                 continue;
             }
+            if (homologueSkipSpecies.contains(speciesByGeneId.get(link.homologueId))) {
+                homologuesSkippedSpecies++;
+                continue;
+            }
             Item homologue = createItem("Homologue");
             homologue.setAttribute("type", link.type);
             homologue.setReference("gene", getRefItem("Gene", link.geneId).getIdentifier());
             homologue.setReference("homologue", getRefItem("Gene", link.homologueId).getIdentifier());
-            homologue.addToCollection("dataSets", getHomologueDataSet());
+            if (defaultStoreHook == null) {
+                homologue.addToCollection("dataSets", getHomologueDataSet());
+            }
             for (String analysis : link.analyses) {
                 homologue.addToCollection("evidence", getEvidence(analysis).getIdentifier());
             }
@@ -1256,7 +1322,8 @@ public class WormbaseAcedbConverter extends BioFileConverter
             store(evidence);
         }
         wmd.log("Homologues stored: " + homologuesStored + ", dropped (target not in Gene source): "
-                + homologuesDroppedUnloaded);
+                + homologuesDroppedUnloaded + ", skipped (species " + homologueSkipSpecies + "): "
+                + homologuesSkippedSpecies);
     }
 
     private String homologueDataSet = null;

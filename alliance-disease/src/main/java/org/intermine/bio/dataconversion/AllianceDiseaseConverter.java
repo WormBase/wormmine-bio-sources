@@ -43,7 +43,7 @@ import org.intermine.xml.full.Item;
  * project.xml properties:
  * <ul>
  * <li>alliance.organisms: taxon ids of the species to read (empty: all)</li>
- * <li>alliance.diseaseSources: space separated values of the Source column to keep (empty: all).
+ * <li>alliance.disease.sources: space separated values of the Source column to keep (empty: all).
  * WormMine keeps Alliance: the rows WormBase itself submitted (Source WB) are WormBase's own curation,
  * which the wormbase-acedb disease source already loads.</li>
  * </ul>
@@ -58,6 +58,7 @@ public class AllianceDiseaseConverter extends BioFileConverter {
     private static final String CONFIG_FILE = "alliance-disease_config.properties";
     private static final String TAXON_PREFIX = "NCBITaxon:";
     private static final String PMID_PREFIX = "PMID:";
+    private static final int MIN_ROWS_FOR_FILTER_CHECK = 10000;
 
     private final Set<String> taxa = new HashSet<String>();
     private final Set<String> sources = new HashSet<String>();
@@ -75,6 +76,7 @@ public class AllianceDiseaseConverter extends BioFileConverter {
 
     private int rows = 0;
     private int outOfScope = 0;
+    private int outOfSource = 0;
     private int noEvidence = 0;
     private int duplicateEvidence = 0;
 
@@ -92,6 +94,7 @@ public class AllianceDiseaseConverter extends BioFileConverter {
         if (StringUtils.isNotBlank(organisms)) {
             taxa.addAll(Arrays.asList(organisms.trim().split("[\\s,]+")));
         }
+        LOG.info("Alliance disease: alliance.organisms = " + taxa);
     }
 
     /** @param values space separated Source column values to keep; empty for all */
@@ -99,6 +102,7 @@ public class AllianceDiseaseConverter extends BioFileConverter {
         if (StringUtils.isNotBlank(values)) {
             sources.addAll(Arrays.asList(values.trim().split("[\\s,]+")));
         }
+        LOG.info("Alliance disease: alliance.disease.sources = " + sources);
     }
 
     private void loadConfig() {
@@ -152,18 +156,35 @@ public class AllianceDiseaseConverter extends BioFileConverter {
             processRow(line, col);
         }
         storeAll();
-        LOG.info("Alliance disease: rows " + rows + ", out of scope " + outOfScope + ", no evidence code "
+        checkFilters();
+        LOG.info("Alliance disease: rows " + rows + ", out of scope " + outOfScope + " (Source filter "
+                + outOfSource + "), no evidence code "
                 + noEvidence + ", duplicate evidence " + duplicateEvidence + ", annotations "
                 + annotations.size() + ", evidence " + evidenceItems.size() + ", genes " + genes.size()
                 + ", terms " + terms.size());
     }
 
+    /**
+     * A Source filter that removes no row of a full file means the project.xml property was not applied
+     * (it must be named alliance.disease.sources) or the file holds only the wanted source.
+     */
+    private void checkFilters() {
+        if (!sources.isEmpty() && rows >= MIN_ROWS_FOR_FILTER_CHECK && outOfSource == 0) {
+            throw new IllegalStateException("Alliance disease: alliance.disease.sources " + sources
+                    + " is configured but removed no row of " + rows + "; the filter is not working");
+        }
+    }
+
     private void processRow(String[] line, Map<String, Integer> col) throws ObjectStoreException {
         String taxon = taxon(get(line, col, "Taxon"));
         if (!"gene".equalsIgnoreCase(get(line, col, "DBobjectType"))
-                || (!taxa.isEmpty() && !taxa.contains(taxon))
-                || (!sources.isEmpty() && !sources.contains(get(line, col, "Source")))) {
+                || (!taxa.isEmpty() && !taxa.contains(taxon))) {
             outOfScope++;
+            return;
+        }
+        if (!sources.isEmpty() && !sources.contains(get(line, col, "Source"))) {
+            outOfScope++;
+            outOfSource++;
             return;
         }
         String geneId = geneIdentifier(get(line, col, "DBObjectID"));

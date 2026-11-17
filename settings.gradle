@@ -25,3 +25,7 @@ include ':bio-source-worm-pubmed'
 project(':bio-source-worm-pubmed').projectDir = new File(settingsDir, './worm-pubmed')
 include ':bio-source-worm-ppi'
 project(':bio-source-worm-ppi').projectDir = new File(settingsDir, './worm-ppi')
+include ':bio-source-alliance-orthologs'
+project(':bio-source-alliance-orthologs').projectDir = new File(settingsDir, './alliance-orthologs')
+include ':bio-source-alliance-gene-symbols'
+project(':bio-source-alliance-gene-symbols').projectDir = new File(settingsDir, './alliance-gene-symbols')
