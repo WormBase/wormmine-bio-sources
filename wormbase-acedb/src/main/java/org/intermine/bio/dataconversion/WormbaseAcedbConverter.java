@@ -1179,6 +1179,25 @@ public class WormbaseAcedbConverter extends BioFileConverter
     private final Set<String> loadedGeneIds = new HashSet<String>();
     private final Map<String, Item> evidenceByAnalysis = new HashMap<String, Item>();
     private int homologuesStored = 0;
+    private int homologuesSkippedSpecies = 0;
+    /** Species names (project.xml property homologue.skip.species, comma separated) whose links are not loaded. */
+    private final Set<String> homologueSkipSpecies = new HashSet<String>();
+    private final Map<String, String> speciesByGeneId = new HashMap<String, String>();
+
+    /**
+     * Species whose Homologue links are left to another source (alliance-orthologs loads the human, mouse, rat,
+     * zebrafish, fly and yeast pairs with method lists and best flags, so a full build would otherwise hold
+     * every such pair twice). Names as in Gene_info/Species, comma separated, e.g. "Homo sapiens, Mus musculus".
+     * @param species comma separated species names
+     */
+    public void setHomologueSkipSpecies(String species) {
+        homologueSkipSpecies.clear();
+        for (String name : species.split(",")) {
+            if (!name.trim().isEmpty()) {
+                homologueSkipSpecies.add(name.trim());
+            }
+        }
+    }
     private int homologuesDroppedUnloaded = 0;
 
     /**
@@ -1189,6 +1208,9 @@ public class WormbaseAcedbConverter extends BioFileConverter
     private void collectHomologues(Document doc, String geneId) throws Exception {
         loadedGeneIds.add(geneId);
         String species = geneSpeciesExpr.evaluate(doc).trim();
+        if (!homologueSkipSpecies.isEmpty()) {
+            speciesByGeneId.put(geneId, species);
+        }
         if (!ELEGANS.equals(species) || TIER3_GENE.matcher(geneId).matches()) {
             return;
         }
@@ -1278,6 +1300,10 @@ public class WormbaseAcedbConverter extends BioFileConverter
                 homologuesDroppedUnloaded++;
                 continue;
             }
+            if (homologueSkipSpecies.contains(speciesByGeneId.get(link.homologueId))) {
+                homologuesSkippedSpecies++;
+                continue;
+            }
             Item homologue = createItem("Homologue");
             homologue.setAttribute("type", link.type);
             homologue.setReference("gene", getRefItem("Gene", link.geneId).getIdentifier());
@@ -1296,7 +1322,8 @@ public class WormbaseAcedbConverter extends BioFileConverter
             store(evidence);
         }
         wmd.log("Homologues stored: " + homologuesStored + ", dropped (target not in Gene source): "
-                + homologuesDroppedUnloaded);
+                + homologuesDroppedUnloaded + ", skipped (species " + homologueSkipSpecies + "): "
+                + homologuesSkippedSpecies);
     }
 
     private String homologueDataSet = null;
