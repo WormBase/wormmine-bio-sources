@@ -663,6 +663,10 @@
         <collection name="originalPublicationOfAntibodies" referenced-type="Antibody" reverse-reference="originalPublication"/>
     </class>
 
+    <!-- ChromosomeStructureVariation comes from so_additions.xml in the mine; it is declared here as well (same definition) so
+         that the module builds on its own, where only the bio core model is merged. -->
+    <class name="ChromosomeStructureVariation" extends="SequenceCollection" is-interface="true" term="http://purl.obolibrary.org/obo/SO:1000183"/>
+
     <!-- Rearrangement: Df, Dp, translocations and balancers (WS298: 878). ChromosomeStructureVariation is a SequenceCollection (BioEntity),
          so organism, synonyms, publications, phenotypesObserved and dataSets are inherited. -->
     <class name="Rearrangement" extends="ChromosomeStructureVariation" is-interface="true">
