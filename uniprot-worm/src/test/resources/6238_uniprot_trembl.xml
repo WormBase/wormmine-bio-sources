@@ -1,0 +1,291 @@
+<?xml version="1.0" encoding="UTF-8"  standalone="no" ?>
+<uniprot xmlns="http://uniprot.org/uniprot" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://uniprot.org/uniprot http://www.uniprot.org/docs/uniprot.xsd">
+<entry dataset="TrEMBL" created="2008-01-15" modified="2026-01-28" version="44" xmlns="http://uniprot.org/uniprot">
+  <accession>A8WIT6</accession>
+  <name>A8WIT6_CAEBR</name>
+  <protein>
+    <submittedName>
+      <fullName evidence="1">Protein CBG23550</fullName>
+    </submittedName>
+  </protein>
+  <gene>
+    <name evidence="1 3" type="ORF">CBG23550</name>
+    <name evidence="1" type="ORF">CBG_23550</name>
+  </gene>
+  <organism evidence="1 2">
+    <name type="scientific">Caenorhabditis briggsae</name>
+    <dbReference type="NCBI Taxonomy" id="6238"/>
+    <lineage>
+      <taxon>Eukaryota</taxon>
+      <taxon>Metazoa</taxon>
+      <taxon>Ecdysozoa</taxon>
+      <taxon>Nematoda</taxon>
+      <taxon>Chromadorea</taxon>
+      <taxon>Rhabditida</taxon>
+      <taxon>Rhabditina</taxon>
+      <taxon>Rhabditomorpha</taxon>
+      <taxon>Rhabditoidea</taxon>
+      <taxon>Rhabditidae</taxon>
+      <taxon>Peloderinae</taxon>
+      <taxon>Caenorhabditis</taxon>
+    </lineage>
+  </organism>
+  <reference evidence="1 2" key="1">
+    <citation type="journal article" date="2003" name="PLoS Biol." volume="1" first="166" last="192">
+      <title>The genome sequence of Caenorhabditis briggsae: a platform for comparative genomics.</title>
+      <authorList>
+        <person name="Stein L.D."/>
+        <person name="Bao Z."/>
+        <person name="Blasiar D."/>
+        <person name="Blumenthal T."/>
+        <person name="Brent M.R."/>
+        <person name="Chen N."/>
+        <person name="Chinwalla A."/>
+        <person name="Clarke L."/>
+        <person name="Clee C."/>
+        <person name="Coghlan A."/>
+        <person name="Coulson A."/>
+        <person name="D'Eustachio P."/>
+        <person name="Fitch D.H."/>
+        <person name="Fulton L.A."/>
+        <person name="Fulton R.E."/>
+        <person name="Griffiths-Jones S."/>
+        <person name="Harris T.W."/>
+        <person name="Hillier L.W."/>
+        <person name="Kamath R."/>
+        <person name="Kuwabara P.E."/>
+        <person name="Mardis E.R."/>
+        <person name="Marra M.A."/>
+        <person name="Miner T.L."/>
+        <person name="Minx P."/>
+        <person name="Mullikin J.C."/>
+        <person name="Plumb R.W."/>
+        <person name="Rogers J."/>
+        <person name="Schein J.E."/>
+        <person name="Sohrmann M."/>
+        <person name="Spieth J."/>
+        <person name="Stajich J.E."/>
+        <person name="Wei C."/>
+        <person name="Willey D."/>
+        <person name="Wilson R.K."/>
+        <person name="Durbin R."/>
+        <person name="Waterston R.H."/>
+      </authorList>
+      <dbReference type="PubMed" id="14624247"/>
+      <dbReference type="DOI" id="10.1371/journal.pbio.0000045"/>
+    </citation>
+    <scope>NUCLEOTIDE SEQUENCE [LARGE SCALE GENOMIC DNA]</scope>
+    <source>
+      <strain evidence="1 2">AF16</strain>
+    </source>
+  </reference>
+  <reference evidence="1 2" key="2">
+    <citation type="journal article" date="2011" name="PLoS Genet." volume="7" first="E1002174" last="E1002174">
+      <title>Caenorhabditis briggsae recombinant inbred line genotypes reveal inter-strain incompatibility and the evolution of recombination.</title>
+      <authorList>
+        <person name="Ross J.A."/>
+        <person name="Koboldt D.C."/>
+        <person name="Staisch J.E."/>
+        <person name="Chamberlin H.M."/>
+        <person name="Gupta B.P."/>
+        <person name="Miller R.D."/>
+        <person name="Baird S.E."/>
+        <person name="Haag E.S."/>
+      </authorList>
+    </citation>
+    <scope>NUCLEOTIDE SEQUENCE [LARGE SCALE GENOMIC DNA]</scope>
+    <source>
+      <strain evidence="1 2">AF16</strain>
+    </source>
+  </reference>
+  <dbReference type="EMBL" id="HE601273">
+    <property type="protein sequence ID" value="CAP20379.2"/>
+    <property type="molecule type" value="Genomic_DNA"/>
+  </dbReference>
+  <dbReference type="RefSeq" id="XP_045091108.1">
+    <property type="nucleotide sequence ID" value="XM_045241003.1"/>
+  </dbReference>
+  <dbReference type="AlphaFoldDB" id="A8WIT6"/>
+  <dbReference type="GeneID" id="8591104"/>
+  <dbReference type="KEGG" id="cbr:CBG_23550"/>
+  <dbReference type="CTD" id="8591104"/>
+  <dbReference type="WormBase" id="CBG23550">
+    <property type="protein sequence ID" value="CBP39702"/>
+    <property type="gene ID" value="WBGene00041882"/>
+  </dbReference>
+  <dbReference type="HOGENOM" id="CLU_2760094_0_0_1"/>
+  <dbReference type="Proteomes" id="UP000008549">
+    <property type="component" value="Unassembled WGS sequence"/>
+  </dbReference>
+  <proteinExistence type="predicted"/>
+  <keyword evidence="2" id="KW-1185">Reference proteome</keyword>
+  <evidence type="ECO:0000313" key="1">
+    <source>
+      <dbReference type="EMBL" id="CAP20379.2"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000313" key="2">
+    <source>
+      <dbReference type="Proteomes" id="UP000008549"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000313" key="3">
+    <source>
+      <dbReference type="WormBase" id="CBG23550"/>
+    </source>
+  </evidence>
+  <sequence length="70" mass="7721" checksum="553AE7CD1E363FE6" modified="2008-12-16" version="2">MAVQHGIKIDNQVHVQPTATSCPVNKCSKSSKNFEDAAVQTDYSNIDYEFRKVDAIEKAEPVLVGQTILV</sequence>
+</entry>
+<entry dataset="TrEMBL" created="2024-05-29" modified="2026-09-02" version="9" xmlns="http://uniprot.org/uniprot">
+  <accession>A0AAE8ZPL7</accession>
+  <name>A0AAE8ZPL7_CAEBR</name>
+  <protein>
+    <recommendedName>
+      <fullName evidence="4">Tektin</fullName>
+    </recommendedName>
+  </protein>
+  <gene>
+    <name evidence="6" type="ORF">L5515_017599</name>
+  </gene>
+  <organism evidence="6 7">
+    <name type="scientific">Caenorhabditis briggsae</name>
+    <dbReference type="NCBI Taxonomy" id="6238"/>
+    <lineage>
+      <taxon>Eukaryota</taxon>
+      <taxon>Metazoa</taxon>
+      <taxon>Ecdysozoa</taxon>
+      <taxon>Nematoda</taxon>
+      <taxon>Chromadorea</taxon>
+      <taxon>Rhabditida</taxon>
+      <taxon>Rhabditina</taxon>
+      <taxon>Rhabditomorpha</taxon>
+      <taxon>Rhabditoidea</taxon>
+      <taxon>Rhabditidae</taxon>
+      <taxon>Peloderinae</taxon>
+      <taxon>Caenorhabditis</taxon>
+    </lineage>
+  </organism>
+  <reference evidence="6 7" key="1">
+    <citation type="submission" date="2022-04" db="EMBL/GenBank/DDBJ databases">
+      <title>Chromosome-level reference genomes for two strains of Caenorhabditis briggsae: an improved platform for comparative genomics.</title>
+      <authorList>
+        <person name="Stevens L."/>
+        <person name="Andersen E."/>
+      </authorList>
+    </citation>
+    <scope>NUCLEOTIDE SEQUENCE [LARGE SCALE GENOMIC DNA]</scope>
+    <source>
+      <strain evidence="6">VX34</strain>
+      <tissue evidence="6">Whole-organism</tissue>
+    </source>
+  </reference>
+  <comment type="subcellular location">
+    <subcellularLocation>
+      <location evidence="4">Cytoplasm</location>
+      <location evidence="4">Cytoskeleton</location>
+      <location evidence="4">Cilium axoneme</location>
+    </subcellularLocation>
+  </comment>
+  <comment type="similarity">
+    <text evidence="1 4">Belongs to the tektin family.</text>
+  </comment>
+  <dbReference type="EMBL" id="CP092625">
+    <property type="protein sequence ID" value="UMM41257.1"/>
+    <property type="molecule type" value="Genomic_DNA"/>
+  </dbReference>
+  <dbReference type="AlphaFoldDB" id="A0AAE8ZPL7"/>
+  <dbReference type="Proteomes" id="UP000829354">
+    <property type="component" value="Chromosome X"/>
+  </dbReference>
+  <dbReference type="GO" id="GO:0005930">
+    <property type="term" value="C:axoneme"/>
+    <property type="evidence" value="ECO:0000501"/>
+    <property type="project" value="UniProtKB-SubCell"/>
+  </dbReference>
+  <dbReference type="GO" id="GO:0015630">
+    <property type="term" value="C:microtubule cytoskeleton"/>
+    <property type="evidence" value="ECO:0000501"/>
+    <property type="project" value="UniProtKB-UniRule"/>
+  </dbReference>
+  <dbReference type="GO" id="GO:0060271">
+    <property type="term" value="P:cilium assembly"/>
+    <property type="evidence" value="ECO:0000501"/>
+    <property type="project" value="UniProtKB-UniRule"/>
+  </dbReference>
+  <dbReference type="GO" id="GO:0060294">
+    <property type="term" value="P:cilium movement involved in cell motility"/>
+    <property type="evidence" value="ECO:0000501"/>
+    <property type="project" value="UniProtKB-UniRule"/>
+  </dbReference>
+  <dbReference type="InterPro" id="IPR048256">
+    <property type="entry name" value="Tektin-like"/>
+  </dbReference>
+  <dbReference type="InterPro" id="IPR000435">
+    <property type="entry name" value="Tektins"/>
+  </dbReference>
+  <dbReference type="PANTHER" id="PTHR19960">
+    <property type="entry name" value="TEKTIN"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <dbReference type="PANTHER" id="PTHR19960:SF12">
+    <property type="entry name" value="TEKTIN-4"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <dbReference type="Pfam" id="PF03148">
+    <property type="entry name" value="Tektin"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <dbReference type="PRINTS" id="PR00511">
+    <property type="entry name" value="TEKTIN"/>
+  </dbReference>
+  <proteinExistence type="inferred from homology"/>
+  <keyword evidence="4" id="KW-0966">Cell projection</keyword>
+  <keyword evidence="4" id="KW-0969">Cilium</keyword>
+  <keyword evidence="3 5" id="KW-0175">Coiled coil</keyword>
+  <keyword evidence="2" id="KW-0963">Cytoplasm</keyword>
+  <keyword evidence="4" id="KW-0282">Flagellum</keyword>
+  <keyword evidence="7" id="KW-1185">Reference proteome</keyword>
+  <feature type="coiled-coil region" evidence="5">
+    <location>
+      <begin position="333"/>
+      <end position="367"/>
+    </location>
+  </feature>
+  <evidence type="ECO:0000256" key="1">
+    <source>
+      <dbReference type="ARBA" id="ARBA00007209"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000256" key="2">
+    <source>
+      <dbReference type="ARBA" id="ARBA00022490"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000256" key="3">
+    <source>
+      <dbReference type="ARBA" id="ARBA00023054"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000256" key="4">
+    <source>
+      <dbReference type="RuleBase" id="RU367040"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000256" key="5">
+    <source>
+      <dbReference type="SAM" id="Coils"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000313" key="6">
+    <source>
+      <dbReference type="EMBL" id="UMM41257.1"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000313" key="7">
+    <source>
+      <dbReference type="Proteomes" id="UP000829354"/>
+    </source>
+  </evidence>
+  <sequence length="400" mass="46299" checksum="CE12229BDD56C6D5" modified="2024-05-29" version="1">MARRTEYDDPIEIVRMARLAVKEANMRATRMQGQTTQQLMQRVKDLKYWSGEIDRELADVKEEHDDLLRCYRRLQLCLDITGRATRCNESCLAVRRKKVQVGDHTSDRVDMELHKEKELMSETVKQMKEVGERVERQLEVNQAARKNLLRDLTLKQEAISLDHKSVAIGADGTKTVVRTPDGDRLDFREGAPLQRMSEYSEWIENTGNNLNYAARARVHSRKIGQKLCQSLRELASQLRTEAIAVEALLKDSVRNWQEWKDNLHSQVNGKDKEIKNADGAIEEISFSLKQKSGPLQVALSRQNQRGLRPGIELCNDKAQHALHQELMMLKGTFLSLENQLDKAKESRKKLENDRDKLQRKLDICDHNLTIDNEILRQIRSSYPHEIQLSGFLLSETKEHR</sequence>
+</entry>
+</uniprot>

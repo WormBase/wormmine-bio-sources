@@ -11,3 +11,7 @@ include ':bio-source-wormbase-gff'
 project(':bio-source-wormbase-gff').projectDir = new File(settingsDir, './wormbase-gff')
 include ':bio-source-worm-development-ontology'
 project(':bio-source-worm-development-ontology').projectDir = new File(settingsDir, './worm-development-ontology')
+include ':bio-source-uniprot-worm'
+project(':bio-source-uniprot-worm').projectDir = new File(settingsDir, './uniprot-worm')
+include ':bio-source-protein2ipr-worm'
+project(':bio-source-protein2ipr-worm').projectDir = new File(settingsDir, './protein2ipr-worm')

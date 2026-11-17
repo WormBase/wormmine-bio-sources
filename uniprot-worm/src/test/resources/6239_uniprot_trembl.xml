@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="UTF-8"  standalone="no" ?>
+<uniprot xmlns="http://uniprot.org/uniprot" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://uniprot.org/uniprot http://www.uniprot.org/docs/uniprot.xsd">
+<entry dataset="TrEMBL" created="1996-11-01" modified="2026-11-04" version="83" xmlns="http://uniprot.org/uniprot">
+  <accession>Q27463</accession>
+  <name>Q27463_CAEEL</name>
+  <protein>
+    <recommendedName>
+      <fullName evidence="3 4">Trehalase</fullName>
+      <ecNumber evidence="2 4">3.2.1.28</ecNumber>
+    </recommendedName>
+    <alternativeName>
+      <fullName evidence="4">Alpha-trehalose glucohydrolase</fullName>
+    </alternativeName>
+  </protein>
+  <organism evidence="5">
+    <name type="scientific">Caenorhabditis elegans</name>
+    <dbReference type="NCBI Taxonomy" id="6239"/>
+    <lineage>
+      <taxon>Eukaryota</taxon>
+      <taxon>Metazoa</taxon>
+      <taxon>Ecdysozoa</taxon>
+      <taxon>Nematoda</taxon>
+      <taxon>Chromadorea</taxon>
+      <taxon>Rhabditida</taxon>
+      <taxon>Rhabditina</taxon>
+      <taxon>Rhabditomorpha</taxon>
+      <taxon>Rhabditoidea</taxon>
+      <taxon>Rhabditidae</taxon>
+      <taxon>Peloderinae</taxon>
+      <taxon>Caenorhabditis</taxon>
+    </lineage>
+  </organism>
+  <reference evidence="5" key="1">
+    <citation type="submission" date="1996-03" db="EMBL/GenBank/DDBJ databases">
+      <authorList>
+        <person name="Somerville A.C."/>
+        <person name="Behm C.A."/>
+      </authorList>
+    </citation>
+    <scope>NUCLEOTIDE SEQUENCE</scope>
+  </reference>
+  <comment type="catalytic activity">
+    <reaction evidence="4">
+      <text>alpha,alpha-trehalose + H2O = alpha-D-glucose + beta-D-glucose</text>
+      <dbReference type="Rhea" id="RHEA:32675"/>
+      <dbReference type="ChEBI" id="CHEBI:15377"/>
+      <dbReference type="ChEBI" id="CHEBI:15903"/>
+      <dbReference type="ChEBI" id="CHEBI:16551"/>
+      <dbReference type="ChEBI" id="CHEBI:17925"/>
+      <dbReference type="EC" id="3.2.1.28"/>
+    </reaction>
+  </comment>
+  <comment type="similarity">
+    <text evidence="1 4">Belongs to the glycosyl hydrolase 37 family.</text>
+  </comment>
+  <dbReference type="EC" id="3.2.1.28" evidence="2 4"/>
+  <dbReference type="EMBL" id="U51925">
+    <property type="protein sequence ID" value="AAA97909.1"/>
+    <property type="molecule type" value="mRNA"/>
+  </dbReference>
+  <dbReference type="AlphaFoldDB" id="Q27463"/>
+  <dbReference type="HOGENOM" id="CLU_006451_4_0_1"/>
+  <dbReference type="GO" id="GO:0004555">
+    <property type="term" value="F:alpha,alpha-trehalase activity"/>
+    <property type="evidence" value="ECO:0000501"/>
+    <property type="project" value="UniProtKB-EC"/>
+  </dbReference>
+  <dbReference type="GO" id="GO:0005991">
+    <property type="term" value="P:trehalose metabolic process"/>
+    <property type="evidence" value="ECO:0000501"/>
+    <property type="project" value="InterPro"/>
+  </dbReference>
+  <dbReference type="Gene3D" id="1.50.10.10">
+    <property type="match status" value="1"/>
+  </dbReference>
+  <dbReference type="InterPro" id="IPR008928">
+    <property type="entry name" value="6-hairpin_glycosidase_sf"/>
+  </dbReference>
+  <dbReference type="InterPro" id="IPR012341">
+    <property type="entry name" value="6hp_glycosidase-like_sf"/>
+  </dbReference>
+  <dbReference type="InterPro" id="IPR001661">
+    <property type="entry name" value="Glyco_hydro_37"/>
+  </dbReference>
+  <dbReference type="PANTHER" id="PTHR23403">
+    <property type="entry name" value="TREHALASE"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <dbReference type="PANTHER" id="PTHR23403:SF12">
+    <property type="entry name" value="TREHALASE"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <dbReference type="Pfam" id="PF01204">
+    <property type="entry name" value="Trehalase"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <dbReference type="PRINTS" id="PR00744">
+    <property type="entry name" value="GLHYDRLASE37"/>
+  </dbReference>
+  <dbReference type="SUPFAM" id="SSF48208">
+    <property type="entry name" value="Six-hairpin glycosidases"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <proteinExistence type="evidence at transcript level"/>
+  <keyword evidence="4 5" id="KW-0326">Glycosidase</keyword>
+  <keyword evidence="4 5" id="KW-0378">Hydrolase</keyword>
+  <feature type="non-terminal residue" evidence="5">
+    <location>
+      <position position="1"/>
+    </location>
+  </feature>
+  <evidence type="ECO:0000256" key="1">
+    <source>
+      <dbReference type="ARBA" id="ARBA00005615"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000256" key="2">
+    <source>
+      <dbReference type="ARBA" id="ARBA00012757"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000256" key="3">
+    <source>
+      <dbReference type="ARBA" id="ARBA00019905"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000256" key="4">
+    <source>
+      <dbReference type="RuleBase" id="RU361180"/>
+    </source>
+  </evidence>
+  <evidence type="ECO:0000313" key="5">
+    <source>
+      <dbReference type="EMBL" id="AAA97909.1"/>
+    </source>
+  </evidence>
+  <sequence length="396" mass="46157" checksum="3F384DA69F8644EB" modified="1996-11-01" version="1" fragment="single">GVIKNLGYMVDNHGFVPNGGRVYYLTRSQPPLLTPMVYEYYMSTGDLDFVMEILPTLDKEYEFWIKNRQEWFKDKDGVKQFPYYQYKAKLKVPRPESYREDSELAEHLQTEAEKIQMWSEIASAAETGWDFSTRWFSQNGDTMHRMDSIRTWSIIPADLNAFMCANARILASLYEIAGDFKKVKVFEQRYTWAKREMRELHWNETDGIWYDYDIELKTHSNQYYVSNAVPLYAKCYDDDDDIPHRVHDYLERQGLLKYTKGLPTSLAMSSTQQWDKENAWPPMIHMVIEGFRTTGDIKLMKVAEKMATSWLTGTYQSFIRTHAMFEKYNVTPHTEETSGGGGGEYEVQTGFGWTNGVILDLLDKYGDQFASSSTASKFSFSLSNITFVVFILYIFS</sequence>
+</entry>
+<entry dataset="TrEMBL" created="2006-09-05" modified="2026-11-04" version="98" xmlns="http://uniprot.org/uniprot">
+  <accession>Q00001</accession>
+  <name>Q00001_CAEEL</name>
+  <protein>
+    <recommendedName>
+      <fullName>UPF0375 protein R05A10.4</fullName>
+    </recommendedName>
+  </protein>
+  <gene>
+    <name type="ORF">R05A10.4</name>
+  </gene>
+  <organism>
+    <name type="scientific">Caenorhabditis elegans</name>
+    <dbReference type="NCBI Taxonomy" id="6239"/>
+    <lineage>
+      <taxon>Eukaryota</taxon>
+      <taxon>Metazoa</taxon>
+      <taxon>Ecdysozoa</taxon>
+      <taxon>Nematoda</taxon>
+      <taxon>Chromadorea</taxon>
+      <taxon>Rhabditida</taxon>
+      <taxon>Rhabditina</taxon>
+      <taxon>Rhabditomorpha</taxon>
+      <taxon>Rhabditoidea</taxon>
+      <taxon>Rhabditidae</taxon>
+      <taxon>Peloderinae</taxon>
+      <taxon>Caenorhabditis</taxon>
+    </lineage>
+  </organism>
+  <reference key="1">
+    <citation type="journal article" date="1998" name="Science" volume="282" first="2012" last="2018">
+      <title>Genome sequence of the nematode C. elegans: a platform for investigating biology.</title>
+      <authorList>
+        <consortium name="The C. elegans sequencing consortium"/>
+      </authorList>
+      <dbReference type="PubMed" id="9851916"/>
+      <dbReference type="DOI" id="10.1126/science.282.5396.2012"/>
+    </citation>
+    <scope>NUCLEOTIDE SEQUENCE [LARGE SCALE GENOMIC DNA]</scope>
+    <source>
+      <strain>Bristol N2</strain>
+    </source>
+  </reference>
+  <comment type="subcellular location">
+    <subcellularLocation>
+      <location evidence="2">Secreted</location>
+    </subcellularLocation>
+  </comment>
+  <comment type="similarity">
+    <text evidence="2">Belongs to the UPF0375 family.</text>
+  </comment>
+  <dbReference type="EMBL" id="Z82280">
+    <property type="protein sequence ID" value="CAB05264.1"/>
+    <property type="molecule type" value="Genomic_DNA"/>
+  </dbReference>
+  <dbReference type="PIR" id="T23914">
+    <property type="entry name" value="T23914"/>
+  </dbReference>
+  <dbReference type="RefSeq" id="NP_502718.1">
+    <property type="nucleotide sequence ID" value="NM_070317.3"/>
+  </dbReference>
+  <dbReference type="AlphaFoldDB" id="O45700"/>
+  <dbReference type="SMR" id="O45700"/>
+  <dbReference type="FunCoup" id="O45700">
+    <property type="interactions" value="828"/>
+  </dbReference>
+  <dbReference type="GlyCosmos" id="O45700">
+    <property type="glycosylation" value="1 site, No reported glycans"/>
+  </dbReference>
+  <dbReference type="PaxDb" id="6239-R05A10.4.1"/>
+  <dbReference type="EnsemblMetazoa" id="R05A10.4.1">
+    <property type="protein sequence ID" value="R05A10.4.1"/>
+    <property type="gene ID" value="WBGene00011021"/>
+  </dbReference>
+  <dbReference type="GeneID" id="187595"/>
+  <dbReference type="KEGG" id="cel:CELE_R05A10.4"/>
+  <dbReference type="UCSC" id="R05A10.4">
+    <property type="organism name" value="c. elegans"/>
+  </dbReference>
+  <dbReference type="AGR" id="WB:WBGene00011021"/>
+  <dbReference type="CTD" id="187595"/>
+  <dbReference type="WormBase" id="R05A10.4">
+    <property type="protein sequence ID" value="CE16290"/>
+    <property type="gene ID" value="WBGene00011021"/>
+  </dbReference>
+  <dbReference type="HOGENOM" id="CLU_2028770_0_0_1"/>
+  <dbReference type="InParanoid" id="O45700"/>
+  <dbReference type="OrthoDB" id="5872898at2759"/>
+  <dbReference type="PhylomeDB" id="O45700"/>
+  <dbReference type="PRO" id="PR:O45700"/>
+  <dbReference type="Proteomes" id="UP000001940">
+    <property type="component" value="Chromosome IV"/>
+  </dbReference>
+  <dbReference type="Bgee" id="WBGene00011021">
+    <property type="expression patterns" value="Expressed in larva and 4 other cell types or tissues"/>
+  </dbReference>
+  <dbReference type="GO" id="GO:0005576">
+    <property type="term" value="C:extracellular region"/>
+    <property type="evidence" value="ECO:0000501"/>
+    <property type="project" value="UniProtKB-SubCell"/>
+  </dbReference>
+  <dbReference type="InterPro" id="IPR009981">
+    <property type="entry name" value="DUF1505"/>
+  </dbReference>
+  <dbReference type="Pfam" id="PF07403">
+    <property type="entry name" value="DUF1505"/>
+    <property type="match status" value="1"/>
+  </dbReference>
+  <proteinExistence type="inferred from homology"/>
+  <keyword id="KW-0325">Glycoprotein</keyword>
+  <keyword id="KW-1185">Reference proteome</keyword>
+  <keyword id="KW-0964">Secreted</keyword>
+  <keyword id="KW-0732">Signal</keyword>
+  <feature type="signal peptide" evidence="1">
+    <location>
+      <begin position="1"/>
+      <end position="19"/>
+    </location>
+  </feature>
+  <feature type="chain" id="PRO_0000248525" description="UPF0375 protein R05A10.4">
+    <location>
+      <begin position="20"/>
+      <end position="112"/>
+    </location>
+  </feature>
+  <feature type="glycosylation site" description="N-linked (GlcNAc...) asparagine" evidence="1">
+    <location>
+      <position position="59"/>
+    </location>
+  </feature>
+  <evidence type="ECO:0000255" key="1"/>
+  <evidence type="ECO:0000305" key="2"/>
+  <sequence length="112" mass="12285" checksum="C4575D2301E1BEE8" modified="1998-06-01" version="1" precursor="true">MNLSIFSAIIFSITIASSAIPISENYVSWSSDSNCLDFDDSRDPNAVCEATTTWKRSENSSCIVSVYYVKKEKSSGTSNGIPQCSKTPCDATEKIVVDCETAFREKLANINH</sequence>
+</entry>
+</uniprot>
