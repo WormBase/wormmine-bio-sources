@@ -135,7 +135,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
      * @param model the Model
      */
     public WormbaseAcedbConverter(ItemWriter writer, Model _model) {
-        super(writer, _model, DATA_SOURCE_NAME, DATASET_TITLE);
+        super(writer, _model);
 
         wmd = new WMDebug();
         wmd.off(); // switched on by the debug source property (setDebug)
@@ -152,6 +152,9 @@ public class WormbaseAcedbConverter extends BioFileConverter
      * {@inheritDoc}
      */
     public void process(Reader reader) throws Exception {
+        if (!dataSetConfigured) {
+            applyDataSet(DATASET_TITLE);
+        }
     	wmd.debug("started WormbaseAcedbConverter.process()");
 
     	// Checking for properties
@@ -778,16 +781,26 @@ public class WormbaseAcedbConverter extends BioFileConverter
 
     /**
      * Sets the DataSet title of this source (project.xml property data.set). Every item the converter stores
-     * is then linked to a DataSet with this title; without it all sources share DATASET_TITLE.
+     * is then linked to a DataSet with this title; without it a source uses DATASET_TITLE.
      * @param dataSet DataSet title, ignored when empty
      */
     public void setDataSet(String dataSet) {
         if (dataSet == null || dataSet.trim().isEmpty()) {
             return;
         }
+        applyDataSet(dataSet.trim());
+    }
+
+    /**
+     * The superclass constructor is the two argument one: the four argument one would create a DataSet row titled
+     * DATASET_TITLE in every build, empty because every source sets data.set. The default DataSet is only created
+     * (on the first process() call) by a source that never set one.
+     */
+    private void applyDataSet(String title) {
         String dataSourceRefId = getDataSource(DATA_SOURCE_NAME);
-        String dataSetRefId = getDataSet(dataSet.trim(), dataSourceRefId);
+        String dataSetRefId = getDataSet(title, dataSourceRefId);
         setStoreHook(new BioStoreHook(model, dataSetRefId, dataSourceRefId, getSequenceOntologyRefId()));
+        dataSetConfigured = true;
     }
 
     // ---- Generic synonym.*, xref.* and join.* mappings ----
