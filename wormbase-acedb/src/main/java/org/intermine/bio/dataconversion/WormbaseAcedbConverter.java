@@ -101,6 +101,7 @@ import wormbase.model.parser.WMDebug;
 public class WormbaseAcedbConverter extends BioFileConverter
 {
 
+	private boolean dataSetConfigured = false;
 	private String currentClass = null;
 	private String rejectFilePath = null;
 	private String keyFilePath = null;
