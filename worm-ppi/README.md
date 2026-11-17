@@ -5,7 +5,7 @@ BioGRID (tab3) and IntAct (PSI-MI XML 2.5) physical interactions of C. elegans i
 which this model does not have). Source type `worm-ppi`, one project.xml source per database:
 
 * `ppi.format` = `biogrid-tab3` or `intact-psi25`
-* `ppi.genes` = `worm_gene_ids.tsv` from `prep/prep_ppi_inputs.py` (WBGene, sequence name, public name, NCBI gene,
+* `ppi.genes` = `worm_gene_ids.tsv` from `support/pubreact/prep_ppi_inputs.py` (WormMine) (WBGene, sequence name, public name, NCBI gene,
   UniProt accessions). BioGRID resolves NCBI gene id, then systematic name, then official symbol; IntAct the wormbase
   xref, then UniProt, then the orf/gene name alias. An identifier must map to exactly one gene; a record is skipped when
   a participant does not resolve.

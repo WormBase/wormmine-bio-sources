@@ -16,11 +16,11 @@ paper lacks. Replaces the InterMine `update-publications` source for this mine.
 
 ## How it works
 
-1. `prep/make_pmid_list.py` builds the PMID list from `Paper.xml.gz` (and the BioGRID/IntAct files, which create
+1. `support/pubreact/make_pmid_list.py (WormMine)` builds the PMID list from `Paper.xml.gz` (and the BioGRID/IntAct files, which create
    Publication stubs for PMIDs the papers lack).
-2. `prep/fetch_pubmed.py pmids.txt <dir>` fetches efetch XML in batches of 200 into `pubmed_NNNNNN.xml.gz` files,
+2. `support/pubreact/fetch_pubmed.py pmids.txt <dir>` fetches efetch XML in batches of 200 into `pubmed_NNNNNN.xml.gz` files,
    resumable (existing files are kept), 3 requests/s (10/s when `NCBI_API_KEY` is set). WS298: 35,511 PMIDs in 6 min.
-3. `prep/wb_paper_fields.py Paper.xml.gz > wb_paper_fields.tsv` lists, per PMID, the fields the WormBase paper already
+3. `support/pubreact/wb_paper_fields.py Paper.xml.gz > wb_paper_fields.tsv` lists, per PMID, the fields the WormBase paper already
    has (it reproduces the XPaths of `paper_mapping.properties`; on the WS298 scratch load it agrees with the loaded
    Publication rows on all 35,512 papers for title, journal, year, month, volume, pages, DOI and first author).
 4. The source reads the directory (`src.data.dir.includes = pubmed_*.xml.gz`). Each record becomes a Publication keyed on
