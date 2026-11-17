@@ -53,12 +53,12 @@ public class WormPpiConverterTest extends TestCase
     private WormPpiConverter run(CountingWriter w, String format, String input, String exclude) throws Exception {
         WormPpiConverter c = new WormPpiConverter(w, Model.getInstanceByName("genomic"));
         c.setPpiFormat(format);
-        c.setPpiGeneIdFile(resource("worm_gene_ids_sample.tsv").getAbsolutePath());
+        c.setPpiGenes(resource("worm_gene_ids_sample.tsv").getAbsolutePath());
         if (exclude != null) {
-            c.setPpiExcludeFile(exclude);
+            c.setPpiExclude(exclude);
         }
-        c.setPpiDataSourceName("Test source");
-        c.setPpiDataSetTitle("Test data set");
+        c.setPpiSource("Test source");
+        c.setPpiDataset("Test data set");
         File f = resource(input);
         c.setCurrentFile(f);
         c.process(new FileReader(f));

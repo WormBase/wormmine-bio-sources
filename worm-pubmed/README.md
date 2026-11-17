@@ -34,7 +34,7 @@ even with no value (tested: with `Publication.volume = wb-acedb-paper, *` none o
 one from PubMed). Without an entry, two different non-null values abort the load with "Conflicting values for field".
 So the converter itself leaves out every field in `wb_paper_fields.tsv`, and no priority entries are needed.
 
-Authors: `pubmed.loadAuthors` is `missing` (default, PubMed authors only for papers without WormBase authors), `true`
+Authors: `pubmed.authors` is `missing` (default, PubMed authors only for papers without WormBase authors), `true`
 or `false`; the Author collection is a union, a different spelling would add second authors.
 
 PubMed book records (GeneReviews, `PubmedBookArticle`) are not loaded: 71 of the 35,511 WS298 PMIDs.

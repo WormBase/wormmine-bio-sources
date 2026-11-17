@@ -9,5 +9,5 @@ WormBase gene, so the source needs neither UniProt data nor the `uniprot` source
 Pathway items merge on `identifier` (`Pathway.key_identifier`); the InterMine `reactome` source has no Pathway key, so
 do not load both without adding the key there.
 
-Property `reactome.taxonId` (default 6239) and `reactome.organismName` (default Caenorhabditis elegans) choose the rows.
+Property `reactome.taxon` (default 6239) and `reactome.organism` (default Caenorhabditis elegans) choose the rows.
 Filter the file with `grep -a "Caenorhabditis elegans"` to keep the data directory small (all species: 93 MB).

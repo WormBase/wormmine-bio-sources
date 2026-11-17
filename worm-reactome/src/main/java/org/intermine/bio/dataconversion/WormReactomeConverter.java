@@ -43,12 +43,12 @@ public class WormReactomeConverter extends BioFileConverter
     }
 
     /** @param organismName organism column value to keep, default Caenorhabditis elegans */
-    public void setReactomeOrganismName(String organismName) {
+    public void setReactomeOrganism(String organismName) {
         this.organismName = organismName;
     }
 
     /** @param taxonId taxon id of the kept organism, default 6239 */
-    public void setReactomeTaxonId(String taxonId) {
+    public void setReactomeTaxon(String taxonId) {
         this.taxonId = taxonId;
     }
 

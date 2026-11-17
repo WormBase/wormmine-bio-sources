@@ -39,8 +39,9 @@ import org.xml.sax.InputSource;
  * Genes are resolved to WBGene ids through a gene table (see WormGeneResolver), an interaction is skipped when either
  * participant does not resolve. Records that WormBase already holds are skipped: the exclude file lists
  * "WBGeneA|WBGeneB|PMID" (pair sorted, one per line); a record is dropped when its own pair and PMID are listed.
- * Properties: ppi.format (biogrid-tab3 or intact-psi25), ppi.geneIdFile, ppi.excludeFile (optional),
- * ppi.dataSourceName, ppi.dataSetTitle.
+ * Properties: ppi.format (biogrid-tab3 or intact-psi25), ppi.genes, ppi.exclude (optional), ppi.source, ppi.dataset.
+ * Each name is one word: the ConverterTask maps a property to its setter by splitting camel case at every capital,
+ * a setter setPpiGeneIdFile would be looked up as ppi.gene.id.file.
  */
 public class WormPpiConverter extends BioFileConverter
 {
@@ -76,22 +77,22 @@ public class WormPpiConverter extends BioFileConverter
     }
 
     /** @param geneIdFile gene table for WormGeneResolver */
-    public void setPpiGeneIdFile(String geneIdFile) {
+    public void setPpiGenes(String geneIdFile) {
         this.geneIdFile = geneIdFile;
     }
 
     /** @param excludeFile lines WBGeneA|WBGeneB|PMID of records to skip, optional */
-    public void setPpiExcludeFile(String excludeFile) {
+    public void setPpiExclude(String excludeFile) {
         this.excludeFile = excludeFile;
     }
 
     /** @param name DataSource name */
-    public void setPpiDataSourceName(String name) {
+    public void setPpiSource(String name) {
         this.dataSourceName = name;
     }
 
     /** @param title DataSet name */
-    public void setPpiDataSetTitle(String title) {
+    public void setPpiDataset(String title) {
         this.dataSetTitle = title;
     }
 
@@ -110,7 +111,7 @@ public class WormPpiConverter extends BioFileConverter
             return;
         }
         if (format == null || geneIdFile == null) {
-            throw new IllegalArgumentException("ppi.format and ppi.geneIdFile must be set");
+            throw new IllegalArgumentException("ppi.format and ppi.genes must be set");
         }
         if (!FORMAT_BIOGRID.equals(format) && !FORMAT_INTACT.equals(format)) {
             throw new IllegalArgumentException("unknown ppi.format " + format);
@@ -312,7 +313,9 @@ public class WormPpiConverter extends BioFileConverter
 
     private static String experimentPmid(Element exp) {
         Element p = child(child(child(exp, "bibref"), "xref"), "primaryRef");
-        return p != null && "pubmed".equals(p.getAttribute("db")) ? p.getAttribute("id") : "";
+        // IntAct uses ids such as "unassigned1274" for unpublished experiments, they are not PubMed ids
+        return p != null && "pubmed".equals(p.getAttribute("db")) && p.getAttribute("id").matches("\\d+")
+                ? p.getAttribute("id") : "";
     }
 
     private static String experimentMethod(Element exp) {

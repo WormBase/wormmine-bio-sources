@@ -56,10 +56,10 @@ public class WormPubmedConverterTest extends TestCase
         CountingWriter w = new CountingWriter();
         WormPubmedConverter c = new WormPubmedConverter(w, Model.getInstanceByName("genomic"));
         if (loadAuthors != null) {
-            c.setPubmedLoadAuthors(loadAuthors);
+            c.setPubmedAuthors(loadAuthors);
         }
         if (wormbaseFields != null) {
-            c.setPubmedWormbaseFieldsFile(wormbaseFields.getAbsolutePath());
+            c.setPubmedFields(wormbaseFields.getAbsolutePath());
         }
         c.setCurrentFile(input);
         c.process(new java.io.FileReader(input));

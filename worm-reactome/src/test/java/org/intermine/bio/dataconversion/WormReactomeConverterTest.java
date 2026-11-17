@@ -41,7 +41,7 @@ public class WormReactomeConverterTest extends TestCase
     public void testSample() throws Exception {
         CountingWriter w = new CountingWriter();
         WormReactomeConverter c = new WormReactomeConverter(w, Model.getInstanceByName("genomic"));
-        c.setReactomeTaxonId("6239");
+        c.setReactomeTaxon("6239");
         File f = new File(getClass().getClassLoader().getResource("Ensembl2Reactome_sample.txt").toURI());
         c.process(new FileReader(f));
         c.close();

@@ -34,12 +34,12 @@ import org.intermine.xml.full.Item;
  * Fill-only: the object store integration cannot do this by itself. A source that has a priority entry for a field
  * wins even with a null value (the data tracker records every field of a stored item as set by its source), and
  * without a priority entry two different non-null values abort the load ("Conflicting values for field"). So the
- * converter reads the list of fields that the WormBase paper already has (pubmed.wormbaseFieldsFile, made by
+ * converter reads the list of fields that the WormBase paper already has (pubmed.fields, made by
  * prep/wb_paper_fields.py) and leaves those fields out of the PubMed item. What is left is the abstract, the MeSH
  * headings, the issue (not in the WormBase mapping) and whatever bibliographic field a paper lacks.
  *
  * Authors: Publication.authors is a collection and collections are merged as a union, so PubMed authors on a paper that
- * already has WormBase authors would add a second Author for every spelling difference. pubmed.loadAuthors is
+ * already has WormBase authors would add a second Author for every spelling difference. pubmed.authors is
  * "missing" (default: only for papers whose WormBase record has no authors), "true" (always) or "false".
  *
  * Unlike EntrezPublicationsRetriever this converter does not query the object store and does not select only
@@ -69,9 +69,9 @@ public class WormPubmedConverter extends BioFileConverter
     }
 
     /** @param loadAuthors "missing" (default), "true" or "false": when to create Author items from PubMed */
-    public void setPubmedLoadAuthors(String loadAuthors) {
+    public void setPubmedAuthors(String loadAuthors) {
         if (!"missing".equals(loadAuthors) && !"true".equals(loadAuthors) && !"false".equals(loadAuthors)) {
-            throw new IllegalArgumentException("pubmed.loadAuthors must be missing, true or false: " + loadAuthors);
+            throw new IllegalArgumentException("pubmed.authors must be missing, true or false: " + loadAuthors);
         }
         this.loadAuthors = loadAuthors;
     }
@@ -80,7 +80,7 @@ public class WormPubmedConverter extends BioFileConverter
      * @param file tab separated "PMID, comma separated fields the WormBase paper has" (title, journal, volume, issue,
      *        pages, year, month, doi, firstAuthor, authors); PubMed values for those fields are not loaded
      */
-    public void setPubmedWormbaseFieldsFile(String file) {
+    public void setPubmedFields(String file) {
         this.wormbaseFieldsFile = file;
     }
 
