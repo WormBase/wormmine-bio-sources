@@ -38,6 +38,11 @@
         <collection name="interactions" referenced-type="Interaction" reverse-reference="interactors"/>
         <collection name="diseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="genes"/>
         <collection name="modifiedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="modifierGenes"/>
+        <collection name="antibodies" referenced-type="Antibody" reverse-reference="genes"/>
+        <collection name="rearrangementsInside" referenced-type="Rearrangement" reverse-reference="genesInside"/>
+        <collection name="rearrangementsOutside" referenced-type="Rearrangement" reverse-reference="genesOutside"/>
+        <collection name="boundFeatures" referenced-type="Feature" reverse-reference="boundByGenes"/>
+        <collection name="associatedFeatures" referenced-type="Feature" reverse-reference="associatedGenes"/>
     </class>
 
     <class name="Operon" extends="BioEntity" is-interface="true">
@@ -88,6 +93,9 @@
         <collection name="strains" referenced-type="Strain" reverse-reference="laboratories"/>
         <collection name="constructs" referenced-type="Construct" reverse-reference="laboratories"/>
         <collection name="transgenes" referenced-type="Transgene" reverse-reference="laboratories"/>
+        <collection name="rearrangements" referenced-type="Rearrangement" reverse-reference="laboratories"/>
+        <collection name="antibodies" referenced-type="Antibody" reverse-reference="laboratories"/>
+        <collection name="people" referenced-type="Person" reverse-reference="laboratories"/>
     </class>
 
     <class name="Transcript" is-interface="true">
@@ -138,6 +146,7 @@
         <!-- true when mass-spectrometry peptides are attached to the protein in WormBase (12,864 C. elegans proteins) -->
         <attribute name="hasMassSpecEvidence" type="java.lang.Boolean"/>
         <collection name="motifs" referenced-type="Motif" reverse-reference="proteins"/>
+        <collection name="homologyGroups" referenced-type="HomologyGroup" reverse-reference="proteins"/>
     </class>
 
     <class name="Motif" extends="BioEntity" is-interface="true">
@@ -345,6 +354,8 @@
         <collection name="transgenes" referenced-type="Transgene" reverse-reference="strains"/>
         <collection name="diseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="strains"/>
         <collection name="modifiedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="modifierStrains"/>
+        <collection name="rearrangements" referenced-type="Rearrangement" reverse-reference="strains"/>
+        <collection name="referenceRearrangements" referenced-type="Rearrangement" reverse-reference="referenceStrains"/>
     </class>
 
     <class name="Transgene" extends="BioEntity" is-interface="true">
@@ -545,6 +556,7 @@
         <collection name="constructs" referenced-type="Construct" reverse-reference="expressionPatterns"/>
         <collection name="transgenes" referenced-type="Transgene" reverse-reference="expressionPatterns"/>
         <collection name="interactions" referenced-type="Interaction" reverse-reference="expressionPatterns"/>
+        <collection name="antibodies" referenced-type="Antibody" reverse-reference="expressionPatterns"/>
     </class>
 
     <class name="ExpressionCluster" extends="Annotatable" is-interface="true">
@@ -647,7 +659,90 @@
         <collection name="errata" referenced-type="Publication" reverse-reference="erratumFor"/>
         <collection name="retractionOf" referenced-type="Publication" reverse-reference="retractions"/>
         <collection name="retractions" referenced-type="Publication" reverse-reference="retractionOf"/>
+        <collection name="people" referenced-type="Person" reverse-reference="publications"/>
+        <collection name="originalPublicationOfAntibodies" referenced-type="Antibody" reverse-reference="originalPublication"/>
     </class>
+
+    <!-- Rearrangement: Df, Dp, translocations and balancers (WS298: 878). ChromosomeStructureVariation is a SequenceCollection (BioEntity),
+         so organism, synonyms, publications, phenotypesObserved and dataSets are inherited. -->
+    <class name="Rearrangement" extends="ChromosomeStructureVariation" is-interface="true">
+        <attribute name="type" type="java.lang.String"/>  <!-- Deletion, Duplication, Translocation, Compound (first Type tag) -->
+        <attribute name="isDeletion" type="java.lang.Boolean"/>
+        <attribute name="isDuplication" type="java.lang.Boolean"/>
+        <attribute name="isFreeDuplication" type="java.lang.Boolean"/>  <!-- Duplication/Free_dup -->
+        <attribute name="isTranslocation" type="java.lang.Boolean"/>
+        <attribute name="isCompound" type="java.lang.Boolean"/>
+        <attribute name="linkageGroup" type="java.lang.String"/>  <!-- every Map value, joined with '; ' -->
+        <attribute name="mapLeft" type="java.lang.Double"/>  <!-- genetic map position of the left end, first Map with Ends -->
+        <attribute name="mapRight" type="java.lang.Double"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="mutagen" type="java.lang.String"/>
+        <attribute name="isolatedBy" type="java.lang.String"/>  <!-- Isolation/Author names, joined with '; ' -->
+        <attribute name="isolationDate" type="java.lang.String"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="rearrangements"/>
+        <collection name="referenceStrains" referenced-type="Strain" reverse-reference="referenceRearrangements"/>
+        <collection name="genesInside" referenced-type="Gene" reverse-reference="rearrangementsInside"/>
+        <collection name="genesOutside" referenced-type="Gene" reverse-reference="rearrangementsOutside"/>
+        <collection name="balancedGenes" referenced-type="Gene"/>
+        <collection name="sourceRearrangements" referenced-type="Rearrangement" reverse-reference="derivedRearrangements"/>
+        <collection name="derivedRearrangements" referenced-type="Rearrangement" reverse-reference="sourceRearrangements"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="rearrangements"/>
+    </class>
+
+    <!-- Antibody (WS298: 3,058). name is the Public_name, e.g. [cgc512]:MSP. -->
+    <class name="Antibody" extends="BioEntity" is-interface="true">
+        <attribute name="summary" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="clonality" type="java.lang.String"/>  <!-- Monoclonal, Polyclonal -->
+        <attribute name="hostAnimal" type="java.lang.String"/>  <!-- Rabbit, Mouse, Rat, Guinea pig ... -->
+        <attribute name="antigenPeptide" type="java.lang.String"/>
+        <attribute name="antigenProtein" type="java.lang.String"/>
+        <attribute name="otherAntigen" type="java.lang.String"/>
+        <reference name="originalPublication" referenced-type="Publication" reverse-reference="originalPublicationOfAntibodies"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="antibodies"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="antibodies"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="antibodies"/>
+    </class>
+
+    <!-- Person (WS298: 70,465 valid persons). Only public research data: name, ORCID, institution, country, web page, lab, publications, supervisors.
+         No e-mail, phone, street address, old addresses, comments or contact tracking (removed by prep_person.py). -->
+    <class name="Person" is-interface="true">
+        <attribute name="primaryIdentifier" type="java.lang.String"/>  <!-- WBPerson1 -->
+        <attribute name="name" type="java.lang.String"/>  <!-- Standard_name -->
+        <attribute name="firstName" type="java.lang.String"/>
+        <attribute name="lastName" type="java.lang.String"/>
+        <attribute name="alsoKnownAs" type="java.lang.String"/>  <!-- other name forms, joined with '; ' -->
+        <attribute name="orcid" type="java.lang.String"/>
+        <attribute name="institution" type="java.lang.String"/>
+        <attribute name="country" type="java.lang.String"/>
+        <attribute name="webPage" type="java.lang.String"/>
+        <attribute name="principalInvestigator" type="java.lang.Boolean"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="people"/>
+        <collection name="publications" referenced-type="Publication" reverse-reference="people"/>
+        <collection name="supervisors" referenced-type="Person" reverse-reference="supervisees"/>
+        <collection name="supervisees" referenced-type="Person" reverse-reference="supervisors"/>
+    </class>
+
+    <!-- HomologyGroup: eggNOG, COG and OrthoMCL groups that contain C. elegans proteins (WS298: groups with a C. elegans member that the Protein source loads). -->
+    <class name="HomologyGroup" is-interface="true">
+        <attribute name="primaryIdentifier" type="java.lang.String"/>  <!-- COG0003, KOG0001, ENOG... -->
+        <attribute name="title" type="java.lang.String"/>
+        <attribute name="groupType" type="java.lang.String"/>  <!-- eggNOG, COG, OrthoMCL_group -->
+        <attribute name="subType" type="java.lang.String"/>  <!-- eggNOG_type: COG, KOG, euNOG, meNOG -->
+        <attribute name="functionalCategory" type="java.lang.String"/>
+        <attribute name="categoryCode" type="java.lang.String"/>  <!-- eggNOG functional category letter -->
+        <collection name="proteins" referenced-type="Protein" reverse-reference="homologyGroups"/>
+    </class>
+
+    <!-- Feature: WormBase sequence features (SL1/SL2 acceptor sites, polyA sites, TF binding sites ...) without the history features.
+         No chromosome or location: coordinates are not carried (tile-relative; GFF3 has them). -->
+    <class name="Feature" extends="SequenceFeature" is-interface="true">
+        <attribute name="featureType" type="java.lang.String"/>  <!-- Method tag: SL1, polyA_site, TF_binding_site ... -->
+        <attribute name="description" type="java.lang.String"/>
+        <collection name="boundByGenes" referenced-type="Gene" reverse-reference="boundFeatures"/>
+        <collection name="associatedGenes" referenced-type="Gene" reverse-reference="associatedFeatures"/>
+    </class>
+
 
     <!-- Synonym.type: the alias kind (Other_name, Molecular_name, ...), set by synonym.<type> mapping lines. Not part of the core model. The mine key is Synonym (subject, value), so type does not split items. -->
     <class name="Synonym" is-interface="true">
