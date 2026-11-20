@@ -530,6 +530,7 @@ public class WormbaseAcedbConverter extends BioFileConverter
     		storeHomologues();
     	}
 
+    	idSets.clear(); // the collections are complete, the sets are not needed any more
     	wmd.debug("==== Flushing cached reference items ====");
     	// Store all items in storedRefItems
     	Iterator<Entry<String, Item>> keySetIter =
@@ -755,9 +756,62 @@ public class WormbaseAcedbConverter extends BioFileConverter
 //					"Adding current item to (%s)%s.%s",
 //					rd.getName(), rd.getReferencedClassName(),
 //					rcd.getName()));
-			referencedItem.addToCollection(rcd.getName(), currentItem);
+			addIdToCollection(referencedItem, rcd.getName(), currentItem.getIdentifier());
 		}
 
+    }
+
+    /** Lists shorter than this are searched directly; longer ones get a set of their ids. */
+    private static final int ID_SET_THRESHOLD = 32;
+
+    /** Ids already in a collection that is being appended to, for the check that ReferenceList.addRefId does by searching. */
+    private static final class IdSet {
+        final List<String> list;
+        int size;
+        final Set<String> ids;
+
+        IdSet(List<String> list) {
+            this.list = list;
+            this.size = list.size();
+            this.ids = new HashSet<String>(list);
+        }
+    }
+
+    /** item -> collection name -> ids of the long collections; released before the items are stored. */
+    private final Map<Item, Map<String, IdSet>> idSets = new java.util.IdentityHashMap<Item, Map<String, IdSet>>();
+
+    /**
+     * Same result as item.addToCollection(name, id): the id goes to the end of the collection unless it is
+     * already there. ReferenceList.addRefId searches the whole list for every add, which is quadratic for a stub
+     * that gets hundreds of thousands of reverse references (a Strain with 243,345 alleles, a Gene with 66,700
+     * features), so long lists are checked against a set instead.
+     */
+    private void addIdToCollection(Item item, String collectionName, String id) {
+        if (StringUtils.isEmpty(id)) {
+            item.addToCollection(collectionName, id); // same exception as before
+            return;
+        }
+        ReferenceList list = item.getCollection(collectionName);
+        if (list == null || list.getRefIds().size() < ID_SET_THRESHOLD) {
+            item.addToCollection(collectionName, id);
+            return;
+        }
+        List<String> refIds = list.getRefIds();
+        Map<String, IdSet> perItem = idSets.get(item);
+        if (perItem == null) {
+            perItem = new HashMap<String, IdSet>();
+            idSets.put(item, perItem);
+        }
+        IdSet known = perItem.get(collectionName);
+        // the list can also be changed elsewhere (setRefIds, addToCollection): then the set is rebuilt
+        if (known == null || known.list != refIds || known.size != refIds.size()) {
+            known = new IdSet(refIds);
+            perItem.put(collectionName, known);
+        }
+        if (known.ids.add(id)) {
+            refIds.add(id);
+            known.size++;
+        }
     }
 
     public void setSourceClass(String sourceClass){
