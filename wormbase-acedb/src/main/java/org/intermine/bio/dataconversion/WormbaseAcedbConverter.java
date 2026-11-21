@@ -1020,7 +1020,26 @@ public class WormbaseAcedbConverter extends BioFileConverter
         return own.toString();
     }
 
+    /**
+     * Longest Synonym value or CrossReference identifier stored. Both are in btree key indexes
+     * (Synonym.key_synonym = subject, value) whose rows cannot exceed about 2,700 bytes; WS298 has
+     * HGVS protein names of up to 8,009 characters that spell out a whole protein.
+     */
+    private static final int MAX_KEY_VALUE_LENGTH = 1000;
+
+    private boolean tooLongForKey(String what, Item subject, String value) {
+        if (value.length() <= MAX_KEY_VALUE_LENGTH) {
+            return false;
+        }
+        System.out.println("Skipping " + what + " of " + value.length() + " characters on "
+                + subject.getIdentifier() + ": " + value.substring(0, 60) + "...");
+        return true;
+    }
+
     private void storeSynonym(Item subject, String type, String value) throws Exception {
+        if (tooLongForKey("Synonym", subject, value)) {
+            return;
+        }
         Item synonym = createItem("Synonym");
         synonym.setAttribute("value", value);
         synonym.setAttribute("type", type);
@@ -1030,6 +1049,9 @@ public class WormbaseAcedbConverter extends BioFileConverter
 
     private void storeCrossReference(Item subject, String sourceName, String identifier)
             throws Exception {
+        if (tooLongForKey("CrossReference", subject, identifier)) {
+            return;
+        }
         Item xref = createItem("CrossReference");
         xref.setAttribute("identifier", identifier);
         xref.setReference("source", getDataSource(sourceName));
