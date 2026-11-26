@@ -54,9 +54,9 @@ public class AllianceOrthologsConverter extends BioFileConverter {
 
     private static final Logger LOG = Logger.getLogger(AllianceOrthologsConverter.class);
 
-    private static final String DATASET_TITLE = "Alliance orthology";
-    private static final String DATA_SOURCE_NAME = "Alliance of Genome Resources";
-    private static final String SOURCE_VALUE = "Alliance";
+    private static final String DEFAULT_DATASET_TITLE = "Alliance orthology";
+    private static final String DEFAULT_DATA_SOURCE_NAME = "Alliance of Genome Resources";
+    private static final String DEFAULT_SOURCE_VALUE = "Alliance";
     private static final String CONFIG_FILE = "alliance-orthologs_config.properties";
     private static final String TAXON_PREFIX = "NCBITaxon:";
     private static final int MIN_ROWS_FOR_FILTER_CHECK = 10000;
@@ -64,6 +64,11 @@ public class AllianceOrthologsConverter extends BioFileConverter {
     private final Set<String> focusTaxa = new HashSet<String>();
     private final Set<String> partnerTaxa = new HashSet<String>();
     private boolean storeReverse = true;
+    // Alliance by default; project.xml alliance.source / alliance.dataset / alliance.datasource load a file in the
+    // same layout (DIOPT, support/diopt/prepare_diopt_data.py) as a separate source, DataSet and DataSource.
+    private String sourceValue = DEFAULT_SOURCE_VALUE;
+    private String dataSetTitle = DEFAULT_DATASET_TITLE;
+    private String dataSourceName = DEFAULT_DATA_SOURCE_NAME;
     private final Set<String> stripPrefixes = new HashSet<String>();
     private final Map<String, String> taxonRemap = new HashMap<String, String>();
     private final Map<String, String> methodAbbreviations = new HashMap<String, String>();
@@ -88,7 +93,9 @@ public class AllianceOrthologsConverter extends BioFileConverter {
      * @param model the Model used by the object store we will write to with the ItemWriter
      */
     public AllianceOrthologsConverter(ItemWriter writer, Model model) {
-        super(writer, model, DATA_SOURCE_NAME, DATASET_TITLE);
+        // no data source or data set named here: the base class would store a second, empty DataSet and DataSource
+        // under the default names, and link it to the DataSource of alliance.datasource
+        super(writer, model);
         loadConfig();
     }
 
@@ -108,6 +115,24 @@ public class AllianceOrthologsConverter extends BioFileConverter {
     public void setAllianceReverse(String reverse) {
         storeReverse = !"false".equalsIgnoreCase(reverse.trim());
         LOG.info("Alliance orthologs: alliance.reverse = " + storeReverse);
+    }
+
+    /** @param source value of Homologue.source (default Alliance) */
+    public void setAllianceSource(String source) {
+        sourceValue = source.trim();
+        LOG.info("Alliance orthologs: alliance.source = " + sourceValue);
+    }
+
+    /** @param title DataSet name (default "Alliance orthology") */
+    public void setAllianceDataset(String title) {
+        dataSetTitle = title.trim();
+        LOG.info("Alliance orthologs: alliance.dataset = " + dataSetTitle);
+    }
+
+    /** @param name DataSource name (default "Alliance of Genome Resources") */
+    public void setAllianceDatasource(String name) {
+        dataSourceName = name.trim();
+        LOG.info("Alliance orthologs: alliance.datasource = " + dataSourceName);
     }
 
     private static void addTaxa(Set<String> target, String value) {
@@ -242,7 +267,7 @@ public class AllianceOrthologsConverter extends BioFileConverter {
         homologue.setReference("gene", gene1);
         homologue.setReference("homologue", gene2);
         homologue.setAttribute("type", "orthologue");
-        homologue.setAttribute("source", SOURCE_VALUE);
+        homologue.setAttribute("source", sourceValue);
         String algorithms = line[8].trim();
         homologue.setAttribute("algorithms", algorithms);
         setIfNumber(homologue, "algorithmsMatch", line[9]);
@@ -292,6 +317,7 @@ public class AllianceOrthologsConverter extends BioFileConverter {
             gene = createItem("Gene");
             gene.setAttribute("primaryIdentifier", id);
             gene.setReference("organism", getOrganism(taxon));
+            gene.addToCollection("dataSets", getDataSet());
             if (symbol != null && !symbol.trim().isEmpty()) {
                 gene.setAttribute("symbol", symbol.trim());
             }
@@ -318,7 +344,7 @@ public class AllianceOrthologsConverter extends BioFileConverter {
 
     private String getDataSet() {
         if (dataSetRef == null) {
-            dataSetRef = getDataSet(DATASET_TITLE, getDataSource(DATA_SOURCE_NAME));
+            dataSetRef = getDataSet(dataSetTitle, getDataSource(dataSourceName));
         }
         return dataSetRef;
     }
