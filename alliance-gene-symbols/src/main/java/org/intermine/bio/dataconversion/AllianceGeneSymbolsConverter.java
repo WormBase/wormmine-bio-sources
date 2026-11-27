@@ -48,6 +48,7 @@ public class AllianceGeneSymbolsConverter extends BioFileConverter {
 
     private final Set<String> taxa = new HashSet<String>();
     private final Set<String> stripPrefixes = new HashSet<String>();
+    private final Set<String> synonymPrefixes = new HashSet<String>();
     private final Map<String, String> taxonRemap = new HashMap<String, String>();
     private final Set<String> seen = new HashSet<String>();
 
@@ -55,6 +56,7 @@ public class AllianceGeneSymbolsConverter extends BioFileConverter {
     private int outOfScope = 0;
     private int noSymbol = 0;
     private int stored = 0;
+    private int prefixedSynonyms = 0;
 
     /**
      * @param writer an ItemWriter used to handle Items created
@@ -89,6 +91,8 @@ public class AllianceGeneSymbolsConverter extends BioFileConverter {
             String value = props.getProperty(key).trim();
             if ("strip.prefixes".equals(key)) {
                 stripPrefixes.addAll(Arrays.asList(value.split("[\\s,]+")));
+            } else if ("synonym.prefixes".equals(key)) {
+                synonymPrefixes.addAll(Arrays.asList(value.split("[\\s,]+")));
             } else if (key.startsWith("taxon.remap.")) {
                 taxonRemap.put(key.substring("taxon.remap.".length()), value);
             }
@@ -127,7 +131,7 @@ public class AllianceGeneSymbolsConverter extends BioFileConverter {
             processRow(line, col);
         }
         LOG.info("Alliance gene symbols: rows " + rows + ", out of scope " + outOfScope + ", no symbol "
-                + noSymbol + ", genes " + stored);
+                + noSymbol + ", genes " + stored + ", prefixed identifier synonyms " + prefixedSynonyms);
     }
 
     private void processRow(String[] line, Map<String, Integer> col) throws ObjectStoreException {
@@ -154,6 +158,24 @@ public class AllianceGeneSymbolsConverter extends BioFileConverter {
         gene.setReference("organism", getOrganism(taxon));
         store(gene);
         stored++;
+        storePrefixedSynonym(gene, line[0].trim());
+    }
+
+    /**
+     * The identifier as the Alliance writes it (ZFIN:ZDB-GENE-050411-4) is stored as a Synonym of type identifier
+     * when its prefix is in synonym.prefixes, so the form that was stripped from primaryIdentifier still finds the gene.
+     */
+    private void storePrefixedSynonym(Item gene, String curie) throws ObjectStoreException {
+        int colon = curie.indexOf(':');
+        if (colon <= 0 || !synonymPrefixes.contains(curie.substring(0, colon))) {
+            return;
+        }
+        Item synonym = createItem("Synonym");
+        synonym.setAttribute("value", curie);
+        synonym.setAttribute("type", "identifier");
+        synonym.setReference("subject", gene);
+        store(synonym);
+        prefixedSynonyms++;
     }
 
     private String geneIdentifier(String curie) {
