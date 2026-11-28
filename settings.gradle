@@ -29,3 +29,5 @@ include ':bio-source-alliance-orthologs'
 project(':bio-source-alliance-orthologs').projectDir = new File(settingsDir, './alliance-orthologs')
 include ':bio-source-alliance-gene-symbols'
 project(':bio-source-alliance-gene-symbols').projectDir = new File(settingsDir, './alliance-gene-symbols')
+include ':bio-source-wormmine-entrez-organism'
+project(':bio-source-wormmine-entrez-organism').projectDir = new File(settingsDir, './wormmine-entrez-organism')
