@@ -1,0 +1,6 @@
+CE16290	R-CEL-1852241	https://reactome.org/PathwayBrowser/#/R-CEL-1852241	Organelle biogenesis and maintenance	IEA	Caenorhabditis elegans
+CE99999	R-CEL-1852241	https://reactome.org/PathwayBrowser/#/R-CEL-1852241	Organelle biogenesis and maintenance	IEA	Caenorhabditis elegans
+CE16290	R-CEL-5617833	https://reactome.org/PathwayBrowser/#/R-CEL-5617833	Cilium Assembly	IEA	Caenorhabditis elegans
+CE16290	R-CEL-5617833	https://reactome.org/PathwayBrowser/#/R-CEL-5617833	Cilium Assembly	IEA	Caenorhabditis elegans
+Q9XXXX	R-CEL-1	https://x	not a protein id	IEA	Caenorhabditis elegans
+CE12345	R-HSA-1	https://x	Human	IEA	Homo sapiens

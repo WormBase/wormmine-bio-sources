@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Protein>WP:CE00001
+  <Origin>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Origin>
+  <Visible>
+    <Corresponding_CDS>
+      <CDS>CDS:AA1.1a</CDS>
+    </Corresponding_CDS>
+    <Derived_genes>
+      <Gene>WBGene00000001</Gene>
+      <Gene>WBGene00000002</Gene>
+    </Derived_genes>
+  </Visible>
+</Protein>
+
+<Protein>WP:CE00002
+  <Origin>
+    <Species>
+      <Species>Caenorhabditis elegans</Species>
+    </Species>
+  </Origin>
+  <Visible>
+    <Corresponding_CDS>
+      <CDS>CDS:AA2.1</CDS>
+    </Corresponding_CDS>
+  </Visible>
+</Protein>

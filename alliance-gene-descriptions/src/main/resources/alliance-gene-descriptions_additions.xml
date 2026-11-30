@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<!-- Alliance automated gene descriptions, split by aspect. The combined text (autoDescription) is
+     the same text WormBase already provides as Gene.automatedDescription and is not loaded for worm. -->
+<classes>
+<class name="Gene" is-interface="true">
+  <attribute name="autoDescription" type="java.lang.String"/>
+  <attribute name="goDescription" type="java.lang.String"/>
+  <attribute name="goFunctionDescription" type="java.lang.String"/>
+  <attribute name="goProcessDescription" type="java.lang.String"/>
+  <attribute name="goComponentDescription" type="java.lang.String"/>
+  <attribute name="doDescription" type="java.lang.String"/>
+  <attribute name="expressionDescription" type="java.lang.String"/>
+  <attribute name="orthologyDescription" type="java.lang.String"/>
+</class>
+</classes>

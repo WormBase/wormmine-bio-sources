@@ -1,68 +1,158 @@
 <?xml version="1.0"?>
-<!-- This file details any extensions needed to the data model to store data from this source, everything else is automatically generated from the model description so this is all we need to do to add to the model. -->
+<!-- Extensions to the model needed to store the data of the wormbase-acedb sources. Everything else is generated
+     from the model description. One <class> element per class; every reference and collection that has a reverse
+     is declared on both sides. Classes that other units extend (Gene, Allele, Strain ...) list all members here. -->
 
 <classes>
 
- <!-- add any <class> elements here -->
- <!-- <class name="SampleClass" extends="someclass" is-interface="true">
-      <attribute name="name" type="java.lang.String"/>
-      <attribute name="type" type="java.lang.String"/>
-      <reference name="gene" referenced-type="Gene" reverse-reference="exons"/>
-      <collection name="transcripts" referenced-type="Transcript" reverse-reference="exons"/>
-      </class>-->
-
     <class name="Gene" extends="BioEntity" is-interface="true">
-        <attribute name="operon" type="java.lang.String"/>
         <attribute name="biotype" type="java.lang.String"/>
-        <attribute name="automatedDescription" type="java.lang.String" />
-        <!--<attribute name="map" type="java.lang.String" />
-        <attribute name="mapPosition" type="java.lang.String" />
-        <attribute name="mapError" type="java.lang.String" /> -->
-        <attribute name="geneticPosition" type="java.lang.String" />
-        <reference name="referenceAllele" referenced-type="Allele" />
+        <attribute name="automatedDescription" type="java.lang.String"/>
+        <attribute name="diseaseRelevance" type="java.lang.String"/>
+        <attribute name="descriptionLastUpdated" type="java.util.Date"/>
+        <attribute name="ncbiGeneId" type="java.lang.String"/>
+        <attribute name="linkageGroup" type="java.lang.String"/>
+        <attribute name="mapPosition" type="java.lang.Double"/>
+        <attribute name="mapError" type="java.lang.Double"/>
+        <attribute name="pseudoMapPosition" type="java.lang.Boolean"/>
+        <attribute name="interpolatedMapPosition" type="java.lang.Boolean"/>
+        <reference name="geneClass" referenced-type="GeneClass" reverse-reference="genes"/>
         <collection name="strains" referenced-type="Strain" reverse-reference="genes"/>
         <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="genes"/>
         <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="genes"/>
         <collection name="regulatesExprCluster" referenced-type="ExpressionCluster" reverse-reference="regulatedByGene"/>
-        <collection name="affectedByAlleles" referenced-type="Allele" reverse-reference="affectsGenes" />
         <collection name="RNAiResult" referenced-type="RNAi" reverse-reference="inhibitsGene"/>
-        <collection name="geneClass"  referenced-type="GeneClass" reverse-reference="genes"/>
-        <collection name="formerGeneClass"  referenced-type="GeneClass" reverse-reference="formerGenes"/> -->
-        <collection name="allele" referenced-type="Allele" reverse-reference="gene" />
-        <!-- <collection name="interaction" referenced-type="Interaction" reverse-reference="overlapping_gene" /> -->
-	<!-- <attribute name="soterm" type="java.lang.String" /> -->
-        <!-- <collection name="diseaseRelevantGene" referenced-type="DiseaseModelAnnotation" /> -->
+        <collection name="allele" referenced-type="Allele" reverse-reference="gene"/>
+        <collection name="operons" referenced-type="Operon" reverse-reference="genes"/>
+        <collection name="sl1Operons" referenced-type="Operon" reverse-reference="sl1Genes"/>
+        <collection name="sl2Operons" referenced-type="Operon" reverse-reference="sl2Genes"/>
+        <collection name="referenceAlleles" referenced-type="Allele" reverse-reference="referenceAlleleOf"/>
+        <collection name="experimentalDiseaseModels" referenced-type="DiseaseOntology" reverse-reference="experimentalModelGenes"/>
+        <collection name="potentialDiseaseModels" referenced-type="DiseaseOntology" reverse-reference="potentialModelGenes"/>
+        <collection name="modifiedDiseases" referenced-type="DiseaseOntology" reverse-reference="modifierGenes"/>
+        <collection name="endogenousExpressionPatterns" referenced-type="ExpressionPattern" reverse-reference="endogenousGenes"/>
+        <collection name="possiblyAffectedByAlleles" referenced-type="Allele" reverse-reference="possiblyAffectsGenes"/>
+        <collection name="drivesConstructs" referenced-type="Construct" reverse-reference="drivenByGenes"/>
+        <collection name="productConstructs" referenced-type="Construct" reverse-reference="productGenes"/>
+        <collection name="utr3Constructs" referenced-type="Construct" reverse-reference="utr3Genes"/>
+        <collection name="interactions" referenced-type="Interaction" reverse-reference="interactors"/>
+        <collection name="diseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="genes"/>
+        <collection name="modifiedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="modifierGenes"/>
+        <collection name="antibodies" referenced-type="Antibody" reverse-reference="genes"/>
+        <collection name="rearrangementsInside" referenced-type="Rearrangement" reverse-reference="genesInside"/>
+        <collection name="rearrangementsOutside" referenced-type="Rearrangement" reverse-reference="genesOutside"/>
+        <collection name="boundFeatures" referenced-type="Feature" reverse-reference="boundByGenes"/>
+        <collection name="associatedFeatures" referenced-type="Feature" reverse-reference="associatedGenes"/>
     </class>
 
     <class name="Operon" extends="BioEntity" is-interface="true">
-       <attribute name="primaryIdentifier" type="java.lang.String"/>
-       <attribute name="description" type="java.lang.String" />
-       <attribute name="method" type="java.lang.String" />
+        <attribute name="primaryIdentifier" type="java.lang.String"/>
+        <attribute name="description" type="java.lang.String"/>
+        <attribute name="method" type="java.lang.String"/>
+        <attribute name="deprecated" type="java.lang.Boolean"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="operons"/>
+        <collection name="sl1Genes" referenced-type="Gene" reverse-reference="sl1Operons"/>
+        <collection name="sl2Genes" referenced-type="Gene" reverse-reference="sl2Operons"/>
+        <collection name="mergedInto" referenced-type="Operon" reverse-reference="mergedFrom"/>
+        <collection name="mergedFrom" referenced-type="Operon" reverse-reference="mergedInto"/>
+        <collection name="splitFrom" referenced-type="Operon" reverse-reference="splitInto"/>
+        <collection name="splitInto" referenced-type="Operon" reverse-reference="splitFrom"/>
     </class>
 
+    <class name="GeneClass" is-interface="true">
+        <attribute name="primaryIdentifier" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="description" type="java.lang.String"/>
+        <attribute name="phenotypeDescription" type="java.lang.String"/>
+        <reference name="designatingLaboratory" referenced-type="Laboratory" reverse-reference="geneClasses"/>
+        <collection name="variations" referenced-type="Allele" reverse-reference="geneClass"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="geneClass"/>
+        <collection name="formerDesignatingLaboratories" referenced-type="Laboratory" reverse-reference="formerGeneClasses"/>
+        <collection name="otherNames" referenced-type="GeneClass" reverse-reference="otherNameFor"/>
+        <collection name="otherNameFor" referenced-type="GeneClass" reverse-reference="otherNames"/>
+    </class>
 
+    <class name="Laboratory" is-interface="true">
+        <attribute name="primaryIdentifier" type="java.lang.String"/>
+        <attribute name="addressFirstLine" type="java.lang.String"/>
+        <attribute name="alleleDesignation" type="java.lang.String"/>
+        <attribute name="representative" type="java.lang.String"/>
+        <attribute name="representativeId" type="java.lang.String"/>
+        <attribute name="address" type="java.lang.String"/>
+        <attribute name="email" type="java.lang.String"/>
+        <attribute name="phone" type="java.lang.String"/>
+        <attribute name="fax" type="java.lang.String"/>
+        <attribute name="url" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <collection name="variations" referenced-type="Allele" reverse-reference="fromLabs"/>
+        <collection name="RNAis" referenced-type="RNAi" reverse-reference="laboratories"/>
+        <collection name="geneClasses" referenced-type="GeneClass" reverse-reference="designatingLaboratory"/>
+        <collection name="formerGeneClasses" referenced-type="GeneClass" reverse-reference="formerDesignatingLaboratories"/>
+        <collection name="transcripts" referenced-type="Transcript" reverse-reference="laboratories"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="laboratories"/>
+        <collection name="constructs" referenced-type="Construct" reverse-reference="laboratories"/>
+        <collection name="transgenes" referenced-type="Transgene" reverse-reference="laboratories"/>
+        <collection name="rearrangements" referenced-type="Rearrangement" reverse-reference="laboratories"/>
+        <collection name="antibodies" referenced-type="Antibody" reverse-reference="laboratories"/>
+        <collection name="people" referenced-type="Person" reverse-reference="laboratories"/>
+    </class>
+
+    <!-- GFF3 pre_miRNA features carry the ID Transcript:<name> of the AceDB Transcript they describe. The stock model has PreMiRNA
+         extend SequenceFeature only, so the GFF3 PreMiRNA and the AceDB Transcript (key Transcript.primaryIdentifier) were two
+         objects with one primaryIdentifier (31 in build 3). With Transcript as a superclass they merge into one PreMiRNA, as MRNA,
+         NcRNA and the other transcript classes do. -->
+    <class name="PreMiRNA" extends="Transcript" is-interface="true"/>
 
     <class name="Transcript" is-interface="true">
         <attribute name="method" type="java.lang.String"/>
-        <collection name="affectedByAlleles" referenced-type="Allele" reverse-reference="affectsTranscripts" />
+        <attribute name="transcriptType" type="java.lang.String"/>
+        <attribute name="rnaLabel" type="java.lang.String"/>
+        <attribute name="aminoAcid" type="java.lang.String"/>
+        <attribute name="anticodon" type="java.lang.String"/>
+        <attribute name="supportingAnalysis" type="java.lang.String"/>
+        <attribute name="briefDescription" type="java.lang.String"/>
+        <attribute name="description" type="java.lang.String"/>
+        <attribute name="rnaCentralId" type="java.lang.String"/>
+        <attribute name="miRBaseAccession" type="java.lang.String"/>
+        <attribute name="rfamAccession" type="java.lang.String"/>
+        <collection name="alleleEffects" referenced-type="AlleleTranscriptEffect" reverse-reference="transcript"/>
         <collection name="RNAis" referenced-type="RNAi" reverse-reference="inhibitsTranscript"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="transcripts"/>
     </class>
 
     <class name="CDS" is-interface="true">
-        <collection name="affectedByAlleles" referenced-type="Allele" reverse-reference="affectsCDSs" /> 
+        <attribute name="predictionStatus" type="java.lang.String"/>
+        <attribute name="predictionMethod" type="java.lang.String"/>
+        <attribute name="automaticallyInferred" type="java.lang.Boolean"/>
+        <attribute name="curatorConfirmed" type="java.lang.Boolean"/>
+        <attribute name="tierIIIStub" type="java.lang.Boolean"/>
+        <attribute name="lastReviewed" type="java.util.Date"/>
+        <attribute name="startNotFound" type="java.lang.Boolean"/>
+        <attribute name="startNotFoundOffset" type="java.lang.Integer"/>
+        <attribute name="endNotFound" type="java.lang.Boolean"/>
+        <attribute name="artificialIntronType" type="java.lang.String"/>
+        <attribute name="geneticCode" type="java.lang.String"/>
+        <attribute name="briefDescription" type="java.lang.String"/>
+        <attribute name="domainSummary" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
         <collection name="RNAi" referenced-type="RNAi" reverse-reference="inhibitsPredictedGene"/>
     </class>
 
     <class name="BioEntity" is-interface="true">
         <attribute name="lastUpdated" type="java.util.Date"/>
-<!--        <reference name="curatedBy" referenced-type="Curator" reverse-reference="entitiesCurated"/> -->
         <collection name="phenotypesObserved" referenced-type="Phenotype" reverse-reference="observedIn"/>
         <collection name="phenotypesNotObserved" referenced-type="Phenotype" reverse-reference="notObservedIn"/>
     </class>
 
     <class name="Protein" is-interface="true">
         <attribute name="geneName" type="java.lang.String"/>
+        <!-- true when the protein is in the current Wormpep release (reference-annotation proteins; 28,377 of 57,764 C. elegans entries). The other C. elegans entries are proteins of other assemblies (ids like chrIII_pilon.g6684). -->
+        <attribute name="inWormpep" type="java.lang.Boolean"/>
+        <!-- true when mass-spectrometry peptides are attached to the protein in WormBase (12,864 C. elegans proteins) -->
+        <attribute name="hasMassSpecEvidence" type="java.lang.Boolean"/>
         <collection name="motifs" referenced-type="Motif" reverse-reference="proteins"/>
+        <collection name="homologyGroups" referenced-type="HomologyGroup" reverse-reference="proteins"/>
     </class>
 
     <class name="Motif" extends="BioEntity" is-interface="true">
@@ -70,166 +160,169 @@
     </class>
 
     <class name="Allele" extends="BioEntity" is-interface="true">
-        <attribute name="naturalVariant" type="java.lang.String" />
-        <attribute name="method" type="java.lang.String" />
-        <attribute name="type" type="java.lang.String" />
-        <attribute name="publicName" type="java.lang.String" />
-        <attribute name="otherName" type="java.lang.String" />
-        <attribute name="KOAllele" type="java.lang.String" />
-        <attribute name="NBPAllele" type="java.lang.String" />
-        <attribute name="nemaAllele" type="java.lang.String" />
-        <attribute name="amber_UAG" type="java.lang.String" />
-        <attribute name="ochre_UAA" type="java.lang.String" />
-        <attribute name="opal_UGA" type="java.lang.String" />
-        <attribute name="donorSpliceSite" type="java.lang.String" />
-        <attribute name="acceptorSpliceSite" type="java.lang.String" />
-        <attribute name="productionMethod" type="java.lang.String" /> 
-        <attribute name="status" type="java.lang.String" /> 
-        <attribute name="NemaGENETAGConsortiumAllele" type="java.lang.String" />
-        <attribute name="detectionMethod" type="java.lang.String" />
-        <attribute name="positiveClone" type="java.lang.String" />
-        <attribute name="typeOfMutation" type="java.lang.String" />
-        <attribute name="sequenceStatus" type="java.lang.String" />
-        <attribute name="KOConsortiumAllele" type="java.lang.String" />
-        <attribute name="missenseChange" type="java.lang.String" />
-        <attribute name="mutagen" type="java.lang.String" />
-        <attribute name="natureOfVariation" type="java.lang.String" />
-        <attribute name="interpolatedMapPosition" type="java.lang.String" />
-        <attribute name="species" type="java.lang.String" />
-        <attribute name="rearrangement" type="java.lang.String" />
-        <attribute name="linkedTo" type="java.lang.String" />
-        <collection name="phenotype" referenced-type="Phenotype" reverse-reference="phenotypeAllele" />
-        <collection name="phenotypeNotObserved" referenced-type="Phenotype" reverse-reference="phenotypeAlleleNotObserved" /> 
-        <collection name="affectsGenes" referenced-type="Gene" reverse-reference="affectedByAlleles" />
-        <collection name="affectsCDSs" referenced-type="CDS" reverse-reference="affectedByAlleles" />
-        <collection name="affectsTranscripts" referenced-type="Transcript" reverse-reference="affectedByAlleles" /> 
-        <collection name="strains" referenced-type="Strain" reverse-reference="alleles" />
-        <collection name="fromLabs" referenced-type="Laboratory" reverse-reference="variations" />
-        <collection name="geneClass" referenced-type="GeneClass" reverse-reference="variations" />
-        <collection name="gene" referenced-type="Gene" reverse-reference="allele" />
+        <!-- WS298 fields mapped in variation_mapping.properties. vep*: worst-impact transcript. Flanking sequences are on the strand WormBase curated them on, not always genomic +. -->
+        <attribute name="hgvsg" type="java.lang.String"/>
+        <attribute name="vepConsequence" type="java.lang.String"/>
+        <attribute name="vepImpact" type="java.lang.String"/>
+        <attribute name="insertedSequence" type="java.lang.String"/>
+        <attribute name="flankingSequenceLeft" type="java.lang.String"/>
+        <attribute name="flankingSequenceRight" type="java.lang.String"/>
+        <attribute name="transposonFamily" type="java.lang.String"/>
+        <!-- Derived from HGVSg by the converter (C. elegans only), genomic + strand, 1-based closed. -->
+        <attribute name="chromosome" type="java.lang.String"/>
+        <attribute name="chromosomeStart" type="java.lang.Integer"/>
+        <attribute name="chromosomeEnd" type="java.lang.Integer"/>
+        <attribute name="genomicChangeType" type="java.lang.String"/>
+        <attribute name="refAllele" type="java.lang.String"/>
+        <attribute name="altAllele" type="java.lang.String"/>
+        <attribute name="naturalVariant" type="java.lang.Boolean"/>
+        <attribute name="method" type="java.lang.String"/>
+        <attribute name="type" type="java.lang.String"/>
+        <attribute name="NBPAllele" type="java.lang.Boolean"/>
+        <attribute name="productionMethod" type="java.lang.String"/>
+        <attribute name="status" type="java.lang.String"/>
+        <attribute name="NemaGENETAGConsortiumAllele" type="java.lang.Boolean"/>
+        <attribute name="detectionMethod" type="java.lang.String"/>
+        <attribute name="typeOfMutation" type="java.lang.String"/>
+        <attribute name="sequenceStatus" type="java.lang.String"/>
+        <!-- changed type: String -> Boolean (values were never set or were the strings true/false) -->
+        <attribute name="KOConsortiumAllele" type="java.lang.Boolean"/>
+        <attribute name="mutagen" type="java.lang.String"/>
+        <attribute name="interpolatedMapPosition" type="java.lang.Boolean"/>
+        <attribute name="deletedSequence" type="java.lang.String"/>
+        <attribute name="linkageGroup" type="java.lang.String"/>
+        <attribute name="mapPosition" type="java.lang.Double"/>
+        <attribute name="mapError" type="java.lang.Double"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <reference name="geneClass" referenced-type="GeneClass" reverse-reference="variations"/>
+        <reference name="mergedInto" referenced-type="Allele" reverse-reference="mergedAlleles"/>
+        <collection name="transcriptEffects" referenced-type="AlleleTranscriptEffect" reverse-reference="allele"/>
+        <collection name="phenotypeAnnotations" referenced-type="AllelePhenotypeAnnotation" reverse-reference="allele"/>
+        <collection name="phenotype" referenced-type="Phenotype" reverse-reference="phenotypeAllele"/>
+        <collection name="phenotypeNotObserved" referenced-type="Phenotype" reverse-reference="phenotypeAlleleNotObserved"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="alleles"/>
+        <collection name="fromLabs" referenced-type="Laboratory" reverse-reference="variations"/>
+        <collection name="gene" referenced-type="Gene" reverse-reference="allele"/>
+        <collection name="referenceAlleleOf" referenced-type="Gene" reverse-reference="referenceAlleles"/>  <!-- reverse of Gene.referenceAlleles in the Gene unit fragment -->
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="alleles"/>
+        <collection name="molecules" referenced-type="Molecule" reverse-reference="alleles"/>
+        <collection name="mergedAlleles" referenced-type="Allele" reverse-reference="mergedInto"/>
+        <collection name="linkedAlleles" referenced-type="Allele"/>  <!-- symmetric relation, one direction stored, no reverse -->
+        <collection name="possiblyAffectsGenes" referenced-type="Gene" reverse-reference="possiblyAffectedByAlleles"/>
+        <collection name="transgenes" referenced-type="Transgene" reverse-reference="alleles"/>
+        <collection name="interactions" referenced-type="Interaction" reverse-reference="alleles"/>
+        <collection name="diseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="alleles"/>
+        <collection name="modifiedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="modifierAlleles"/>
+    </class>
+
+    <!-- One VEP prediction per affected transcript (Variation/Affects/Transcript), created by the converter. -->
+    <class name="AlleleTranscriptEffect" is-interface="true">
+        <attribute name="vepConsequence" type="java.lang.String"/>
+        <attribute name="vepImpact" type="java.lang.String"/>
+        <attribute name="hgvsc" type="java.lang.String"/>
+        <attribute name="hgvsp" type="java.lang.String"/>
+        <attribute name="aminoAcidChange" type="java.lang.String"/>
+        <attribute name="codonChange" type="java.lang.String"/>
+        <attribute name="cdnaPosition" type="java.lang.String"/>
+        <attribute name="cdsPosition" type="java.lang.String"/>
+        <attribute name="proteinPosition" type="java.lang.String"/>
+        <attribute name="exonNumber" type="java.lang.String"/>
+        <attribute name="intronNumber" type="java.lang.String"/>
+        <attribute name="siftScore" type="java.lang.Double"/>
+        <attribute name="siftPrediction" type="java.lang.String"/>
+        <attribute name="polyphenScore" type="java.lang.Double"/>
+        <attribute name="polyphenPrediction" type="java.lang.String"/>
+        <reference name="allele" referenced-type="Allele" reverse-reference="transcriptEffects"/>
+        <reference name="transcript" referenced-type="Transcript" reverse-reference="alleleEffects"/>
+    </class>
+
+    <!-- One row per Variation/Description/Phenotype/Phenotype (observed = true) and Phenotype_not_observed/Phenotype (observed = false) block, created by the converter. The qualifiers belong to that single allele-phenotype pair. Multi-valued tags are joined with ", ". -->
+    <class name="AllelePhenotypeAnnotation" is-interface="true">
+        <attribute name="observed" type="java.lang.Boolean"/>
+        <attribute name="variationEffect" type="java.lang.String"/>  <!-- Null, Hypomorph_reduction_of_function, Hypermorph_gain_of_function, ... -->
+        <attribute name="dominance" type="java.lang.String"/>  <!-- Recessive, Dominant, Semi_dominant, Haplo_insufficient -->
+        <!-- Complete, High, Incomplete, Low; the Range tag is not listed, its bounds are in penetranceMin/Max -->
+        <attribute name="penetrance" type="java.lang.String"/>
+        <attribute name="penetranceMin" type="java.lang.Integer"/>  <!-- bounds of the first Penetrance/Range -->
+        <attribute name="penetranceMax" type="java.lang.Integer"/>
+        <attribute name="temperatureSensitive" type="java.lang.String"/>  <!-- Heat_sensitive, Cold_sensitive -->
+        <!-- Strictly_maternal, With_maternal_effect, or Maternal when the tag has no sub-tag -->
+        <attribute name="maternalEffect" type="java.lang.String"/>
+        <attribute name="paternalEffect" type="java.lang.String"/>  <!-- Paternal when the block has the Paternal tag -->
+        <attribute name="easeOfScoring" type="java.lang.String"/>  <!-- ES0_Impossible_to_score ... ES3_Easy_to_score -->
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="assayGenotype" type="java.lang.String"/>
+        <attribute name="assayTemperature" type="java.lang.String"/>
+        <attribute name="assayTreatment" type="java.lang.String"/>
+        <!-- WBPaper ids cited on the block, joined with ", "; becomes a Publication collection when Paper is loaded -->
+        <attribute name="papers" type="java.lang.String"/>
+        <reference name="allele" referenced-type="Allele" reverse-reference="phenotypeAnnotations"/>
+        <reference name="phenotype" referenced-type="Phenotype" reverse-reference="alleleAnnotations"/>
     </class>
 
     <class name="Phenotype" extends="OntologyTerm" is-interface="true">
-        <collection name="RNAi"  referenced-type="RNAi" reverse-reference="phenotype" />
-        <collection name="RNAiN"  referenced-type="RNAi" reverse-reference="phenotype_not_observed" />
-        <collection name="observedIn" referenced-type="BioEntity" reverse-reference="phenotypesObserved" />
-        <collection name="notObservedIn" referenced-type="BioEntity" reverse-reference="phenotypesNotObserved" />
-        <collection name="phenotypeAllele" referenced-type="Allele" reverse-reference="phenotype" /> 
-        <collection name="phenotypeAlleleNotObserved" referenced-type="Allele" reverse-reference="phenotypeNotObserved" /> 
-    </class>
-
-
-    <class name="Laboratory" is-interface="true">
-      <attribute name="primaryIdentifier" type="java.lang.String"/>
-      <collection name="variations" referenced-type="Allele" reverse-reference="fromLabs" /> 
-      <collection name="RNAis" referenced-type="RNAi" reverse-reference="laboratories"/>
-      <collection name="geneClasses" referenced-type="GeneClass" reverse-reference="designatingLaboratory"/>
-      <collection name="formerGeneClasses" referenced-type="GeneClass" reverse-reference="formerDesignatingLaboratory"/>
-    </class>
-
-    <class name="GeneClass" is-interface="true">
-        <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="mainName"    type="java.lang.String"/>
-        <attribute name="otherName"   type="java.lang.String"/>
-        <attribute name="remark"    type="java.lang.String"/>
-        <!-- <attribute name="phenotype"   type="java.lang.String"/> redundant with description -->
-        <attribute name="description" type="java.lang.String"/>
-        <attribute name="designatingLaboratory" type="java.lang.String"/>
-        <attribute name="formerDesignatingLaboratory" type="java.lang.String"/>
-        <collection name="variations"    referenced-type="Allele" reverse-reference="geneClass" /> 
-        <collection name="genes"         referenced-type="Gene" reverse-reference="geneClass" /> 
-        <collection name="formerGenes"   referenced-type="Gene" reverse-reference="formerGeneClass" />
-        <collection name="designatingLaboratory"       referenced-type="Laboratory" reverse-reference="geneClasses" />
-        <collection name="formerDesignatingLaboratory" referenced-type="Laboratory" reverse-reference="formerGeneClasses" /> 
-    </class>
-
-    <class name="OntologyTerm" is-interface="true">
-        <collection name="children" referenced-type="OntologyTerm"/>
-    </class>
-
-
-    <class name="ExpressionPattern" is-interface="true">
-        <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="subcellularLocalization" type="java.lang.String"/>
-        <attribute name="pattern" type="java.lang.String"/>
-        <attribute name="remark" type="java.lang.String"/>
-        <attribute name="reporterGene" type="java.lang.String"/>
-        <collection name="genes" referenced-type="Gene" reverse-reference="expressionPatterns" /> 
-        <!--<collection name="GOTerms" referenced-type="GOTerm" />-->
-        <collection name="GOTerms" referenced-type="OntologyTerm" />
-        <collection name="anatomyTerms" referenced-type="AnatomyTerm" reverse-reference="expressionPatterns"/>
-        <collection name="lifeStages" referenced-type="LifeStage" reverse-reference="expressionPatterns"/>
-    </class>
-
-    <class name="AnatomyTerm" is-interface="true">
-        <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="name" type="java.lang.String"/>
-        <attribute name="definition" type="java.lang.String"/>
-        <attribute name="synonym" type="java.lang.String"/>
-        <collection name="parents" referenced-type="AnatomyTerm"/>
-        <collection name="children" referenced-type="AnatomyTerm"/>
-        <collection name="attributeOf" referenced-type="ExpressionPattern"/>
-        <collection name="lifeStages" referenced-type="LifeStage" reverse-reference="anatomyTerms"/>
-        <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="anatomyTerms"/>
-        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="anatomyTerms"/>
-    </class>
-
-    <class name="ExpressionCluster" is-interface="true">
-        <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="description" type="java.lang.String"/>
-        <attribute name="algorithm" type="java.lang.String"/>
-        <attribute name="regulatedByTreatment" type="java.lang.String"/>
-        <collection name="regulatedByGene" referenced-type="Gene" reverse-reference="regulatesExprCluster"/>
-        <collection name="regulatedByMolecule" referenced-type="Molecule" />
-        <collection name="genes" referenced-type="Gene" reverse-reference="expressionClusters"/> 
-        <collection name="lifeStages" referenced-type="LifeStage" reverse-reference="expressionClusters"/>
-        <collection name="anatomyTerms" referenced-type="AnatomyTerm" reverse-reference="expressionClusters"/>
-        <collection name="processes" referenced-type="Process" reverse-reference="expressionClusters"/>
-    </class>
-
-    <class name="Process" is-interface="true">
-        <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="processes"/>
-    </class>
-
-    <class name="LifeStage" is-interface="true">
-        <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="definition" type="java.lang.String"/>
-        <attribute name="publicName" type="java.lang.String"/>
-        <attribute name="remark" type="java.lang.String"/>
-        <attribute name="otherName" type="java.lang.String"/>
-        <collection name="containedIn" referenced-type="LifeStage" />
-        <collection name="precededBy" referenced-type="LifeStage" />
-        <collection name="followedBy" referenced-type="LifeStage" />
-        <collection name="subStages" referenced-type="LifeStage" />
-        <collection name="anatomyTerms" referenced-type="AnatomyTerm" reverse-reference="lifeStages"/>
-        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="lifeStages"/>
-        <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="lifeStages"/>
+        <reference name="replacedBy" referenced-type="Phenotype" reverse-reference="replaces"/>
+        <collection name="observedIn" referenced-type="BioEntity" reverse-reference="phenotypesObserved"/>
+        <collection name="notObservedIn" referenced-type="BioEntity" reverse-reference="phenotypesNotObserved"/>
+        <collection name="phenotypeAllele" referenced-type="Allele" reverse-reference="phenotype"/>
+        <collection name="phenotypeAlleleNotObserved" referenced-type="Allele" reverse-reference="phenotypeNotObserved"/>
+        <collection name="alleleAnnotations" referenced-type="AllelePhenotypeAnnotation" reverse-reference="phenotype"/>
+        <collection name="rnaiAnnotations" referenced-type="RNAiPhenotype" reverse-reference="phenotype"/>
+        <collection name="replaces" referenced-type="Phenotype" reverse-reference="replacedBy"/>
+        <collection name="alternatePhenotypes" referenced-type="Phenotype" reverse-reference="alternateFor"/>
+        <collection name="alternateFor" referenced-type="Phenotype" reverse-reference="alternatePhenotypes"/>
+        <collection name="processes" referenced-type="Process" reverse-reference="phenotypes"/>
+        <collection name="goTerms" referenced-type="GOTerm" reverse-reference="annotatedPhenotypes"/>
+        <collection name="molecules" referenced-type="Molecule" reverse-reference="phenotypes"/>
     </class>
 
     <class name="RNAi" extends="BioEntity" is-interface="true">
         <attribute name="DNA" type="java.lang.String"/>
-        <!--<attribute name="uniquelyMapped" type="java.lang.String"/>-->
         <attribute name="remark" type="java.lang.String"/>
-        <attribute name="method" type="java.lang.String"/>
         <attribute name="genotype" type="java.lang.String"/>
         <attribute name="treatment" type="java.lang.String"/>
-        <attribute name="temperature" type="java.lang.String"/>
+        <attribute name="temperature" type="java.lang.Integer"/>  <!-- retyped String -> Integer (all 15,149 values are integers, 15-37) -->
         <attribute name="deliveredBy" type="java.lang.String"/>
-        <attribute name="phenotypeRemark" type="java.lang.String" />
-        <attribute name="genotype" type="java.lang.String" />
-        <reference name="lifeStage" referenced-type="LifeStage" />
-        <reference name="strain" referenced-type="Strain" />
-        <reference name="reference" referenced-type="Publication" />
-        <collection name="phenotype" referenced-type="Phenotype" reverse-reference="RNAi" />
-        <collection name="phenotype_not_observed" referenced-type="Phenotype" reverse-reference="RNAiN"/>
-        <collection name="inhibitsGene" referenced-type="Gene" reverse-reference="RNAiResult"/> 
+        <attribute name="experimentDate" type="java.lang.String"/>  <!-- 'YYYY-MM-DD'; 141 are 'YYYY-MM', 7 are 'YYYY', so not java.util.Date -->
+        <attribute name="pcrProduct" type="java.lang.String"/>  <!-- reagent id, e.g. sjj_B0414.1, cenix:247-b4 -->
+        <reference name="strain" referenced-type="Strain" reverse-reference="RNAis"/>  <!-- existing reference, gains a reverse -->
+        <collection name="inhibitsGene" referenced-type="Gene" reverse-reference="RNAiResult"/>
         <collection name="inhibitsPredictedGene" referenced-type="CDS" reverse-reference="RNAi"/>
         <collection name="laboratories" referenced-type="Laboratory" reverse-reference="RNAis"/>
         <collection name="inhibitsTranscript" referenced-type="Transcript" reverse-reference="RNAis"/>
+        <collection name="phenotypeAnnotations" referenced-type="RNAiPhenotype" reverse-reference="rnai"/>
+        <collection name="molecules" referenced-type="Molecule" reverse-reference="rnaiExperiments"/>
+        <collection name="interactions" referenced-type="Interaction" reverse-reference="RNAis"/>
     </class>
 
-    <class name="Strain"  extends="BioEntity" is-interface="true">
+    <!-- One row per RNAi/Phenotype/Phenotype (observed = true) and Phenotype_not_observed/Phenotype (observed = false) block, created by the converter. -->
+    <class name="RNAiPhenotype" is-interface="true">
+        <attribute name="observed" type="java.lang.Boolean"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <!-- Complete, High, Incomplete, Low; the Range tag is not listed, its bounds are in penetranceMin/Max -->
+        <attribute name="penetrance" type="java.lang.String"/>
+        <attribute name="penetranceMin" type="java.lang.Integer"/>  <!-- bounds of the first Penetrance/Range -->
+        <attribute name="penetranceMax" type="java.lang.Integer"/>
+        <attribute name="quantity" type="java.lang.Integer"/>
+        <attribute name="quantityMax" type="java.lang.Integer"/>
+        <attribute name="quantityDescription" type="java.lang.String"/>
+        <attribute name="temperatureSensitive" type="java.lang.String"/>
+        <reference name="rnai" referenced-type="RNAi" reverse-reference="phenotypeAnnotations"/>
+        <reference name="phenotype" referenced-type="Phenotype" reverse-reference="rnaiAnnotations"/>
+        <collection name="molecules" referenced-type="Molecule"/>  <!-- Affected_by/Molecule -->
+        <collection name="equivalenceAnnotations" referenced-type="RNAiPhenotypeEQ"/>
+    </class>
+
+    <!-- EQ_annotations entry: one entity and one PATO quality (PATO:0000460). -->
+    <class name="RNAiPhenotypeEQ" is-interface="true">
+        <attribute name="patoTerm" type="java.lang.String"/>
+        <reference name="anatomyTerm" referenced-type="AnatomyTerm"/>
+        <reference name="lifeStage" referenced-type="LifeStage"/>
+        <reference name="goTerm" referenced-type="GOTerm"/>
+        <reference name="molecule" referenced-type="Molecule"/>
+    </class>
+
+    <class name="Strain" extends="BioEntity" is-interface="true">
         <attribute name="name" type="java.lang.String"/>
         <attribute name="primaryIdentifier" type="java.lang.String"/>
         <attribute name="genotype" type="java.lang.String"/>
@@ -240,56 +333,432 @@
         <attribute name="strainHistory" type="java.lang.String"/>
         <attribute name="dateFirstFrozen" type="java.lang.String"/>
         <attribute name="CGCReceived" type="java.lang.String"/>
-        <attribute name="laboratory" type="java.lang.String"/>
         <attribute name="madeBy" type="java.lang.String"/>
         <attribute name="remark" type="java.lang.String"/>
-        <attribute name="species" type="java.lang.String"/>
         <attribute name="ncbiTaxonomyID" type="java.lang.String"/>
-        <collection name="genes" referenced-type="Gene" reverse-reference="strains"/> 
-        <collection name="alleles" referenced-type="Allele" reverse-reference="strains" />
+        <attribute name="status" type="java.lang.String"/>
+        <attribute name="madeByName" type="java.lang.String"/>
+        <attribute name="isotype" type="java.lang.String"/>
+        <attribute name="wildIsolate" type="java.lang.Boolean"/>
+        <attribute name="isolationPlace" type="java.lang.String"/>
+        <attribute name="latitude" type="java.lang.Double"/>
+        <attribute name="longitude" type="java.lang.Double"/>
+        <attribute name="elevation" type="java.lang.Double"/>
+        <attribute name="landscape" type="java.lang.String"/>
+        <attribute name="isolationSubstrate" type="java.lang.String"/>
+        <attribute name="isolationDate" type="java.lang.String"/>
+        <attribute name="sampledBy" type="java.lang.String"/>
+        <attribute name="associatedOrganisms" type="java.lang.String"/>
+        <attribute name="logSizeOfPopulation" type="java.lang.Double"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="strains"/>
+        <collection name="alleles" referenced-type="Allele" reverse-reference="strains"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="strains"/>
+        <collection name="RNAis" referenced-type="RNAi" reverse-reference="strain"/>
+        <collection name="molecules" referenced-type="Molecule" reverse-reference="strains"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="strains"/>
+        <collection name="isolationLifeStages" referenced-type="LifeStage" reverse-reference="isolatedStrains"/>
+        <collection name="transgenes" referenced-type="Transgene" reverse-reference="strains"/>
+        <collection name="diseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="strains"/>
+        <collection name="modifiedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="modifierStrains"/>
+        <collection name="rearrangements" referenced-type="Rearrangement" reverse-reference="strains"/>
+        <collection name="referenceRearrangements" referenced-type="Rearrangement" reverse-reference="referenceStrains"/>
     </class>
 
-    <class name="Molecule" is-interface="true">
-    <attribute name="name" type="java.lang.String" />
-    <attribute name="primaryIdentifier" type="java.lang.String" />
+    <class name="Transgene" extends="BioEntity" is-interface="true">
+        <attribute name="otherName" type="java.lang.String"/>
+        <attribute name="summary" type="java.lang.String"/>
+        <attribute name="constructionSummary" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="integration" type="java.lang.String"/>  <!-- Integrated | Extrachromosomal; unset when not curated -->
+        <attribute name="integrationMethod" type="java.lang.String"/>
+        <attribute name="chromosome" type="java.lang.String"/>
+        <attribute name="otherCoinjection" type="java.lang.String"/>
+        <attribute name="markerFor" type="java.lang.String"/>
+        <collection name="constructs" referenced-type="Construct" reverse-reference="transgenes"/>
+        <collection name="coinjectionConstructs" referenced-type="Construct" reverse-reference="coinjectedTransgenes"/>
+        <collection name="integratedFrom" referenced-type="Transgene" reverse-reference="integratedTransgenes"/>
+        <collection name="integratedTransgenes" referenced-type="Transgene" reverse-reference="integratedFrom"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="transgenes"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="transgenes"/>
+        <collection name="alleles" referenced-type="Allele" reverse-reference="transgenes"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="transgenes"/>
+        <collection name="diseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="transgenes"/>
+        <collection name="modifiedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="modifierTransgenes"/>
     </class>
 
-
-<!--
-    <class name="Interaction" is-interface="true">
-        <attribute name="
-primaryIdentifier" type="java.lang.String"/>
-        <collection name="overlapping_gene" referenced-type="Gene" reverse-reference="interaction" />
+    <class name="Construct" extends="BioEntity" is-interface="true">
+        <attribute name="otherName" type="java.lang.String"/>
+        <attribute name="summary" type="java.lang.String"/>
+        <attribute name="constructionSummary" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="typeOfConstruct" type="java.lang.String"/>
+        <attribute name="fusionReporter" type="java.lang.String"/>
+        <attribute name="otherReporter" type="java.lang.String"/>
+        <attribute name="selectionMarker" type="java.lang.String"/>
+        <attribute name="purificationTag" type="java.lang.String"/>
+        <attribute name="recombinationSite" type="java.lang.String"/>
+        <attribute name="clone" type="java.lang.String"/>
+        <attribute name="dnaText" type="java.lang.String"/>
+        <attribute name="transgeneOmeWellId" type="java.lang.String"/>
+        <attribute name="addgenePlasmid" type="java.lang.String"/>
+        <attribute name="historicalGeneNote" type="java.lang.String"/>
+        <collection name="drivenByGenes" referenced-type="Gene" reverse-reference="drivesConstructs"/>
+        <collection name="productGenes" referenced-type="Gene" reverse-reference="productConstructs"/>
+        <collection name="utr3Genes" referenced-type="Gene" reverse-reference="utr3Constructs"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="constructs"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="constructs"/>
+        <collection name="transgenes" referenced-type="Transgene" reverse-reference="constructs"/>
+        <collection name="coinjectedTransgenes" referenced-type="Transgene" reverse-reference="coinjectionConstructs"/>
     </class>
--->
-<!--
-    <class name="Transgene" is-interface="true">
+
+    <class name="Molecule" extends="BioEntity" is-interface="true">
+        <!-- name, primaryIdentifier, synonyms, publications, crossReferences, dataSets inherited from BioEntity/Annotatable -->
+        <attribute name="inchiKey" type="java.lang.String"/>
+        <attribute name="inchi" type="java.lang.String"/>
+        <attribute name="smiles" type="java.lang.String"/>
+        <attribute name="iupacName" type="java.lang.String"/>
+        <attribute name="molecularFormula" type="java.lang.String"/>
+        <attribute name="monoisotopicMass" type="java.lang.Double"/>
+        <attribute name="chebiId" type="java.lang.String"/>
+        <attribute name="keggId" type="java.lang.String"/>
+        <attribute name="casRegistryNumber" type="java.lang.String"/>
+        <attribute name="meshId" type="java.lang.String"/>
+        <attribute name="smidDbId" type="java.lang.String"/>
+        <attribute name="biofunctionRole" type="java.lang.String"/>
+        <attribute name="biofunctionRemark" type="java.lang.String"/>
+        <attribute name="moleculeUse" type="java.lang.String"/>
+        <attribute name="endogenousIn" type="java.lang.String"/>
+        <attribute name="endogenousInTaxonId" type="java.lang.String"/>
+        <attribute name="endogenousInElegans" type="java.lang.Boolean"/>
+        <attribute name="detectionMethod" type="java.lang.String"/>
+        <collection name="regulatedExpressionClusters" referenced-type="ExpressionCluster" reverse-reference="regulatedByMolecule"/>
+        <collection name="alleles" referenced-type="Allele" reverse-reference="molecules"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="molecules"/>
+        <collection name="rnaiExperiments" referenced-type="RNAi" reverse-reference="molecules"/>
+        <collection name="phenotypes" referenced-type="Phenotype" reverse-reference="molecules"/>
+        <collection name="inducesDiseases" referenced-type="DiseaseOntology" reverse-reference="inducingMolecules"/>
+        <collection name="modifiesDiseases" referenced-type="DiseaseOntology" reverse-reference="modifyingMolecules"/>
+        <collection name="processes" referenced-type="Process" reverse-reference="molecules"/>
+        <collection name="interactions" referenced-type="Interaction" reverse-reference="molecules"/>  <!-- merges with the Molecule unit's block -->
+        <collection name="inducedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="inducingChemicals"/>
+        <collection name="modifiedDiseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="modifierMolecules"/>
+    </class>
+
+    <class name="OntologyTerm" is-interface="true">
+        <collection name="children" referenced-type="OntologyTerm"/>
+    </class>
+
+    <class name="GOTerm" is-interface="true">
+        <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="goTerms"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="GOTerms"/>
+        <collection name="absentExpressionPatterns" referenced-type="ExpressionPattern" reverse-reference="notInGOTerms"/>
+        <collection name="annotatedPhenotypes" referenced-type="Phenotype" reverse-reference="goTerms"/>
+    </class>
+
+    <class name="DiseaseOntology" extends="OntologyTerm" is-interface="true">
+        <collection name="experimentalModelGenes" referenced-type="Gene" reverse-reference="experimentalDiseaseModels"/>
+        <collection name="potentialModelGenes" referenced-type="Gene" reverse-reference="potentialDiseaseModels"/>
+        <collection name="modifierGenes" referenced-type="Gene" reverse-reference="modifiedDiseases"/>
+        <collection name="inducingMolecules" referenced-type="Molecule" reverse-reference="inducesDiseases"/>
+        <collection name="modifyingMolecules" referenced-type="Molecule" reverse-reference="modifiesDiseases"/>
+        <collection name="diseaseModelAnnotations" referenced-type="DiseaseModelAnnotation" reverse-reference="diseaseTerm"/>
+    </class>
+
+    <class name="DiseaseModelAnnotation" extends="Annotatable" is-interface="true">
+        <!-- primaryIdentifier (WBDOannot00000001) and publications (reverse of Publication.entities) are inherited from Annotatable -->
+        <!-- is_implicated_in | is_model_of | is_ameliorated_model_of | is_exacerbated_model_of -->
+        <attribute name="associationType" type="java.lang.String"/>
+        <attribute name="modeledBy" type="java.lang.String"/>  <!-- Variation | Strain | Transgene | Genotype | Disease_relevant_gene -->
+        <attribute name="geneticSex" type="java.lang.String"/>  <!-- hermaphrodite | male -->
+        <attribute name="negated" type="java.lang.Boolean"/>  <!-- Qualifier_not: the relation is asserted NOT to hold -->
+        <attribute name="description" type="java.lang.String"/>
+        <attribute name="modelDescription" type="java.lang.String"/>  <!-- curator comment on the modeling strain or transgene -->
+        <attribute name="lastUpdated" type="java.util.Date"/>
+        <attribute name="curatedBy" type="java.lang.String"/>  <!-- WBPerson id -->
+        <attribute name="evidenceCode" type="java.lang.String"/>  <!-- GO evidence code: IMP, ISO, IEP, IGI, IDA, IPI -->
+        <attribute name="ecoCode" type="java.lang.String"/>  <!-- ECO:0007013 ... -->
+        <attribute name="omimDiseaseId" type="java.lang.String"/>  <!-- OMIM:252650 -->
+        <attribute name="omimGeneId" type="java.lang.String"/>
+        <attribute name="assertedHumanGene" type="java.lang.String"/>  <!-- HGNC:6893 -->
+        <attribute name="genotype" type="java.lang.String"/>  <!-- WBGenotype id (no Genotype class) -->
+        <attribute name="inducingAgent" type="java.lang.String"/>
+        <attribute name="phenotypeComment" type="java.lang.String"/>
+        <attribute name="modifierAssociationType" type="java.lang.String"/>  <!-- condition_ameliorated_by | condition_exacerbated_by -->
+        <attribute name="modifierNegated" type="java.lang.Boolean"/>  <!-- Modifier_qualifier_not -->
+        <attribute name="modifierGenotype" type="java.lang.String"/>
+        <attribute name="otherModifier" type="java.lang.String"/>
+        <reference name="diseaseTerm" referenced-type="DiseaseOntology" reverse-reference="diseaseModelAnnotations"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="diseaseModelAnnotations"/>
+        <collection name="alleles" referenced-type="Allele" reverse-reference="diseaseModelAnnotations"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="diseaseModelAnnotations"/>
+        <collection name="transgenes" referenced-type="Transgene" reverse-reference="diseaseModelAnnotations"/>
+        <collection name="inducingChemicals" referenced-type="Molecule" reverse-reference="inducedDiseaseModelAnnotations"/>
+        <collection name="diseasePhenotypes" referenced-type="Phenotype"/>
+        <collection name="amelioratedPhenotypes" referenced-type="Phenotype"/>
+        <collection name="exacerbatedPhenotypes" referenced-type="Phenotype"/>
+        <collection name="modifierGenes" referenced-type="Gene" reverse-reference="modifiedDiseaseModelAnnotations"/>
+        <collection name="modifierAlleles" referenced-type="Allele" reverse-reference="modifiedDiseaseModelAnnotations"/>
+        <collection name="modifierStrains" referenced-type="Strain" reverse-reference="modifiedDiseaseModelAnnotations"/>
+        <collection name="modifierTransgenes" referenced-type="Transgene" reverse-reference="modifiedDiseaseModelAnnotations"/>
+        <collection name="modifierMolecules" referenced-type="Molecule" reverse-reference="modifiedDiseaseModelAnnotations"/>
+    </class>
+
+    <class name="Interaction" extends="BioEntity" is-interface="true">
+        <!-- Predicted 388,679; Physical 64,828; Regulatory 13,402; Genetic 15,063 -->
+        <attribute name="interactionType" type="java.lang.String"/>
+        <attribute name="interactionSubtype" type="java.lang.String"/>  <!-- ProteinProtein, ProteinDNA, Suppression, Change of expression level ... -->
+        <attribute name="giModuleOne" type="java.lang.String"/>
+        <attribute name="giModuleTwo" type="java.lang.String"/>
+        <attribute name="giModuleThree" type="java.lang.String"/>
+        <attribute name="throughput" type="java.lang.String"/>  <!-- High throughput 57,497; Low throughput 22,392 -->
+        <attribute name="detectionMethod" type="java.lang.String"/>  <!-- '; ' joined, up to 5 -->
+        <attribute name="detectionMethodDetail" type="java.lang.String"/>
+        <!-- Predicted interactions only -->
+        <attribute name="logLikelihoodScore" type="java.lang.Double"/>
+        <attribute name="confidenceDescription" type="java.lang.String"/>  <!-- Interactome core 1 / 2 -->
+        <attribute name="summary" type="java.lang.String"/>  <!-- curator text (summary and remark: keep out of the keyword index) -->
+        <attribute name="remark" type="java.lang.String"/>
+        <!-- Transcriptional / Post transcriptional / Post translational -->
+        <attribute name="regulationLevel" type="java.lang.String"/>
+        <attribute name="regulationResult" type="java.lang.String"/>  <!-- Positive regulate / Negative regulate / Does not regulate -->
+        <attribute name="regulationLocalization" type="java.lang.String"/>
+        <attribute name="bioGridId" type="java.lang.String"/>
+        <attribute name="libraryScreened" type="java.lang.String"/>
+        <reference name="laboratory" referenced-type="Laboratory"/>
+        <collection name="regulationAnatomyTerms" referenced-type="AnatomyTerm"/>
+        <collection name="regulationLifeStages" referenced-type="LifeStage"/>
+        <collection name="interactors" referenced-type="Gene" reverse-reference="interactions"/>
+        <collection name="baitGenes" referenced-type="Gene"/>
+        <collection name="targetGenes" referenced-type="Gene"/>
+        <collection name="effectorGenes" referenced-type="Gene"/>
+        <collection name="affectedGenes" referenced-type="Gene"/>
+        <collection name="transRegulatorGenes" referenced-type="Gene"/>
+        <collection name="transRegulatedGenes" referenced-type="Gene"/>
+        <collection name="cisRegulatedGenes" referenced-type="Gene"/>
+        <collection name="alleles" referenced-type="Allele" reverse-reference="interactions"/>
+        <collection name="molecules" referenced-type="Molecule" reverse-reference="interactions"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="interactions"/>
+        <collection name="RNAis" referenced-type="RNAi" reverse-reference="interactions"/>
+    </class>
+
+    <class name="ExpressionPattern" extends="Annotatable" is-interface="true">
         <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="name" type="java.lang.String"  />
+        <attribute name="subcellularLocalization" type="java.lang.String"/>
+        <attribute name="pattern" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="reporterGene" type="java.lang.String"/>
+        <attribute name="expressionType" type="java.lang.String"/>
+        <reference name="organism" referenced-type="Organism"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="expressionPatterns"/>
+        <collection name="GOTerms" referenced-type="GOTerm" reverse-reference="expressionPatterns"/>
+        <collection name="anatomyTerms" referenced-type="AnatomyTerm" reverse-reference="expressionPatterns"/>
+        <collection name="lifeStages" referenced-type="LifeStage" reverse-reference="expressionPatterns"/>
+        <collection name="endogenousGenes" referenced-type="Gene" reverse-reference="endogenousExpressionPatterns"/>
+        <collection name="notInAnatomyTerms" referenced-type="AnatomyTerm" reverse-reference="absentExpressionPatterns"/>
+        <collection name="notInLifeStages" referenced-type="LifeStage" reverse-reference="absentExpressionPatterns"/>
+        <collection name="notInGOTerms" referenced-type="GOTerm" reverse-reference="absentExpressionPatterns"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="expressionPatterns"/>
+        <collection name="alleles" referenced-type="Allele" reverse-reference="expressionPatterns"/>
+        <collection name="constructs" referenced-type="Construct" reverse-reference="expressionPatterns"/>
+        <collection name="transgenes" referenced-type="Transgene" reverse-reference="expressionPatterns"/>
+        <collection name="interactions" referenced-type="Interaction" reverse-reference="expressionPatterns"/>
+        <collection name="antibodies" referenced-type="Antibody" reverse-reference="expressionPatterns"/>
     </class>
 
-    <class name="Construct" is-interface="true">
+    <class name="ExpressionCluster" extends="Annotatable" is-interface="true">
         <attribute name="primaryIdentifier" type="java.lang.String"/>
+        <attribute name="description" type="java.lang.String"/>
+        <attribute name="algorithm" type="java.lang.String"/>
+        <attribute name="regulatedByTreatment" type="java.lang.String"/>
+        <attribute name="clusterType" type="java.lang.String"/>
+        <attribute name="experimentType" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <reference name="organism" referenced-type="Organism"/>
+        <collection name="regulatedByGene" referenced-type="Gene" reverse-reference="regulatesExprCluster"/>
+        <collection name="regulatedByMolecule" referenced-type="Molecule" reverse-reference="regulatedExpressionClusters"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="expressionClusters"/>
+        <collection name="lifeStages" referenced-type="LifeStage" reverse-reference="expressionClusters"/>
+        <collection name="anatomyTerms" referenced-type="AnatomyTerm" reverse-reference="expressionClusters"/>
+        <collection name="processes" referenced-type="Process" reverse-reference="expressionClusters"/>
+        <collection name="enrichedAnatomyTerms" referenced-type="AnatomyTerm" reverse-reference="enrichedInExpressionClusters"/>
+        <collection name="depletedAnatomyTerms" referenced-type="AnatomyTerm" reverse-reference="depletedInExpressionClusters"/>
+        <collection name="goTerms" referenced-type="GOTerm" reverse-reference="expressionClusters"/>
     </class>
 
-    <class name="DiseaseModelAnnotation" is-interface="true">
+    <class name="AnatomyTerm" is-interface="true">
         <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="diseaseTerm" type="java.lang.String"/>
-        <attribute name="diseaseSpecies" type="java.lang.String" />
+        <attribute name="name" type="java.lang.String"/>
+        <attribute name="definition" type="java.lang.String"/>
+        <attribute name="secondaryIdentifier" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="embryoDivisionTime" type="java.lang.Integer"/>
+        <attribute name="obsolete" type="java.lang.Boolean"/>
+        <reference name="ontologyTerm" referenced-type="AnatomyOntology" reverse-reference="anatomyTerm"/>
+        <reference name="lineageParent" referenced-type="AnatomyTerm" reverse-reference="lineageDaughters"/>
+        <collection name="parents" referenced-type="AnatomyTerm"/>
+        <collection name="children" referenced-type="AnatomyTerm"/>
+        <collection name="lifeStages" referenced-type="LifeStage" reverse-reference="anatomyTerms"/>
+        <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="anatomyTerms"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="anatomyTerms"/>
+        <collection name="lineageDaughters" referenced-type="AnatomyTerm" reverse-reference="lineageParent"/>
+        <collection name="synonyms" referenced-type="AnatomyName" reverse-reference="synonymOf"/>
+        <collection name="lineageNames" referenced-type="AnatomyName" reverse-reference="lineageNameOf"/>
+        <collection name="isA" referenced-type="AnatomyTerm" reverse-reference="subClasses"/>
+        <collection name="subClasses" referenced-type="AnatomyTerm" reverse-reference="isA"/>
+        <collection name="partOf" referenced-type="AnatomyTerm" reverse-reference="parts"/>
+        <collection name="parts" referenced-type="AnatomyTerm" reverse-reference="partOf"/>
+        <collection name="developsFrom" referenced-type="AnatomyTerm" reverse-reference="developsInto"/>
+        <collection name="developsInto" referenced-type="AnatomyTerm" reverse-reference="developsFrom"/>
+        <collection name="ancestors" referenced-type="AnatomyTerm" reverse-reference="descendants"/>
+        <collection name="descendants" referenced-type="AnatomyTerm" reverse-reference="ancestors"/>
+        <collection name="wormAtlasPages" referenced-type="WormAtlasPage" reverse-reference="anatomyTerms"/>
+        <collection name="absentExpressionPatterns" referenced-type="ExpressionPattern" reverse-reference="notInAnatomyTerms"/>
+        <collection name="enrichedInExpressionClusters" referenced-type="ExpressionCluster" reverse-reference="enrichedAnatomyTerms"/>
+        <collection name="depletedInExpressionClusters" referenced-type="ExpressionCluster" reverse-reference="depletedAnatomyTerms"/>
     </class>
--->
-<!--    <class name="WBSOterm" is-interface="true">
-        <attribute name="wbname" type="java.lang.String"  />
-        <attribute name="identifier" type="java.lang.String"/>
-        <attribute name="definition" type="java.lang.String" />
-        <collection name="synonym" referenced-type="WBSOterm" />
-	<collection name="parent" referenced-type="WBSOterm" />
-	<collection name="child" referenced-type="WBSOterm" /> 
+
+    <class name="AnatomyName" is-interface="true">
+        <attribute name="name" type="java.lang.String"/>
+        <collection name="synonymOf" referenced-type="AnatomyTerm" reverse-reference="synonyms"/>
+        <collection name="lineageNameOf" referenced-type="AnatomyTerm" reverse-reference="lineageNames"/>
     </class>
--->
-<!--    <class name="WBProcess" is-interface="true">
+
+    <class name="WormAtlasPage" is-interface="true">
+        <attribute name="path" type="java.lang.String"/>
+        <collection name="anatomyTerms" referenced-type="AnatomyTerm" reverse-reference="wormAtlasPages"/>
+    </class>
+
+    <class name="AnatomyOntology" extends="OntologyTerm" is-interface="true">
+        <reference name="anatomyTerm" referenced-type="AnatomyTerm" reverse-reference="ontologyTerm"/>
+    </class>
+
+    <class name="LifeStage" is-interface="true">
         <attribute name="primaryIdentifier" type="java.lang.String"/>
-        <attribute name="name" type="java.lang.String"  />
+        <attribute name="definition" type="java.lang.String"/>
+        <attribute name="publicName" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="otherName" type="java.lang.String"/>
+        <collection name="containedIn" referenced-type="LifeStage" reverse-reference="subStages"/>
+        <collection name="precededBy" referenced-type="LifeStage" reverse-reference="followedBy"/>
+        <collection name="followedBy" referenced-type="LifeStage" reverse-reference="precededBy"/>
+        <collection name="subStages" referenced-type="LifeStage" reverse-reference="containedIn"/>
+        <collection name="anatomyTerms" referenced-type="AnatomyTerm" reverse-reference="lifeStages"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="lifeStages"/>
+        <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="lifeStages"/>
+        <collection name="absentExpressionPatterns" referenced-type="ExpressionPattern" reverse-reference="notInLifeStages"/>
+        <collection name="isolatedStrains" referenced-type="Strain" reverse-reference="isolationLifeStages"/>
     </class>
--->
+
+    <class name="Process" is-interface="true">
+        <attribute name="primaryIdentifier" type="java.lang.String"/>
+        <collection name="expressionClusters" referenced-type="ExpressionCluster" reverse-reference="processes"/>
+        <collection name="phenotypes" referenced-type="Phenotype" reverse-reference="processes"/>
+        <collection name="molecules" referenced-type="Molecule" reverse-reference="processes"/>
+    </class>
+
+    <class name="Publication" is-interface="true">
+        <attribute name="wormbaseId" type="java.lang.String"/>  <!-- WBPaper00000003; converter + integration key -->
+        <attribute name="pmcId" type="java.lang.String"/>  <!-- PMC2620251 -->
+        <attribute name="agrReferenceId" type="java.lang.String"/>  <!-- AGRKB:101000000830054 -->
+        <attribute name="type" type="java.lang.String"/>  <!-- most specific of the Type tags, e.g. Journal article -->
+        <collection name="erratumFor" referenced-type="Publication" reverse-reference="errata"/>
+        <collection name="errata" referenced-type="Publication" reverse-reference="erratumFor"/>
+        <collection name="retractionOf" referenced-type="Publication" reverse-reference="retractions"/>
+        <collection name="retractions" referenced-type="Publication" reverse-reference="retractionOf"/>
+        <collection name="people" referenced-type="Person" reverse-reference="publications"/>
+        <collection name="originalPublicationOfAntibodies" referenced-type="Antibody" reverse-reference="originalPublication"/>
+    </class>
+
+    <!-- ChromosomeStructureVariation comes from so_additions.xml in the mine; it is declared here as well (same definition) so
+         that the module builds on its own, where only the bio core model is merged. -->
+    <class name="ChromosomeStructureVariation" extends="SequenceCollection" is-interface="true" term="http://purl.obolibrary.org/obo/SO:1000183"/>
+
+    <!-- Rearrangement: Df, Dp, translocations and balancers (WS298: 878). ChromosomeStructureVariation is a SequenceCollection (BioEntity),
+         so organism, synonyms, publications, phenotypesObserved and dataSets are inherited. -->
+    <class name="Rearrangement" extends="ChromosomeStructureVariation" is-interface="true">
+        <attribute name="type" type="java.lang.String"/>  <!-- Deletion, Duplication, Translocation, Compound (first Type tag) -->
+        <attribute name="isDeletion" type="java.lang.Boolean"/>
+        <attribute name="isDuplication" type="java.lang.Boolean"/>
+        <attribute name="isFreeDuplication" type="java.lang.Boolean"/>  <!-- Duplication/Free_dup -->
+        <attribute name="isTranslocation" type="java.lang.Boolean"/>
+        <attribute name="isCompound" type="java.lang.Boolean"/>
+        <attribute name="linkageGroup" type="java.lang.String"/>  <!-- every Map value, joined with '; ' -->
+        <attribute name="mapLeft" type="java.lang.Double"/>  <!-- genetic map position of the left end, first Map with Ends -->
+        <attribute name="mapRight" type="java.lang.Double"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="mutagen" type="java.lang.String"/>
+        <attribute name="isolatedBy" type="java.lang.String"/>  <!-- Isolation/Author names, joined with '; ' -->
+        <attribute name="isolationDate" type="java.lang.String"/>
+        <collection name="strains" referenced-type="Strain" reverse-reference="rearrangements"/>
+        <collection name="referenceStrains" referenced-type="Strain" reverse-reference="referenceRearrangements"/>
+        <collection name="genesInside" referenced-type="Gene" reverse-reference="rearrangementsInside"/>
+        <collection name="genesOutside" referenced-type="Gene" reverse-reference="rearrangementsOutside"/>
+        <collection name="balancedGenes" referenced-type="Gene"/>
+        <collection name="sourceRearrangements" referenced-type="Rearrangement" reverse-reference="derivedRearrangements"/>
+        <collection name="derivedRearrangements" referenced-type="Rearrangement" reverse-reference="sourceRearrangements"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="rearrangements"/>
+        <collection name="rearrangementsInside" referenced-type="Rearrangement"/>  <!-- Positive/Rearr_inside: rearrangements known to lie inside this one -->
+        <collection name="rearrangementsOutside" referenced-type="Rearrangement"/>  <!-- Negative/Rearr_outside -->
+    </class>
+
+    <!-- Antibody (WS298: 3,058). name is the Public_name, e.g. [cgc512]:MSP. -->
+    <class name="Antibody" extends="BioEntity" is-interface="true">
+        <attribute name="summary" type="java.lang.String"/>
+        <attribute name="remark" type="java.lang.String"/>
+        <attribute name="clonality" type="java.lang.String"/>  <!-- Monoclonal, Polyclonal -->
+        <attribute name="hostAnimal" type="java.lang.String"/>  <!-- Rabbit, Mouse, Rat, Guinea pig ... -->
+        <attribute name="antigenPeptide" type="java.lang.String"/>
+        <attribute name="antigenProtein" type="java.lang.String"/>
+        <attribute name="otherAntigen" type="java.lang.String"/>
+        <reference name="originalPublication" referenced-type="Publication" reverse-reference="originalPublicationOfAntibodies"/>
+        <collection name="genes" referenced-type="Gene" reverse-reference="antibodies"/>
+        <collection name="expressionPatterns" referenced-type="ExpressionPattern" reverse-reference="antibodies"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="antibodies"/>
+    </class>
+
+    <!-- Person (WS298: 70,465 valid persons). Only public research data: name, ORCID, institution, country, web page, lab, publications, supervisors.
+         No e-mail, phone, street address, old addresses, comments or contact tracking (removed by prep_person.py). -->
+    <class name="Person" is-interface="true">
+        <attribute name="primaryIdentifier" type="java.lang.String"/>  <!-- WBPerson1 -->
+        <attribute name="name" type="java.lang.String"/>  <!-- Standard_name -->
+        <attribute name="firstName" type="java.lang.String"/>
+        <attribute name="lastName" type="java.lang.String"/>
+        <attribute name="alsoKnownAs" type="java.lang.String"/>  <!-- other name forms, joined with '; ' -->
+        <attribute name="orcid" type="java.lang.String"/>
+        <attribute name="institution" type="java.lang.String"/>
+        <attribute name="country" type="java.lang.String"/>
+        <attribute name="webPage" type="java.lang.String"/>
+        <attribute name="principalInvestigator" type="java.lang.Boolean"/>
+        <collection name="laboratories" referenced-type="Laboratory" reverse-reference="people"/>
+        <collection name="publications" referenced-type="Publication" reverse-reference="people"/>
+        <collection name="supervisors" referenced-type="Person" reverse-reference="supervisees"/>
+        <collection name="supervisees" referenced-type="Person" reverse-reference="supervisors"/>
+    </class>
+
+    <!-- HomologyGroup: eggNOG, COG and OrthoMCL groups that contain C. elegans proteins (WS298: groups with a C. elegans member that the Protein source loads). -->
+    <class name="HomologyGroup" is-interface="true">
+        <attribute name="primaryIdentifier" type="java.lang.String"/>  <!-- COG0003, KOG0001, ENOG... -->
+        <attribute name="title" type="java.lang.String"/>
+        <attribute name="groupType" type="java.lang.String"/>  <!-- eggNOG, COG, OrthoMCL_group -->
+        <attribute name="subType" type="java.lang.String"/>  <!-- eggNOG_type: COG, KOG, euNOG, meNOG -->
+        <attribute name="functionalCategory" type="java.lang.String"/>
+        <attribute name="categoryCode" type="java.lang.String"/>  <!-- eggNOG functional category letter -->
+        <collection name="proteins" referenced-type="Protein" reverse-reference="homologyGroups"/>
+    </class>
+
+    <!-- Feature: WormBase sequence features (SL1/SL2 acceptor sites, polyA sites, TF binding sites ...) without the history features.
+         No chromosome or location: coordinates are not carried (tile-relative; GFF3 has them). -->
+    <class name="Feature" extends="SequenceFeature" is-interface="true">
+        <attribute name="featureType" type="java.lang.String"/>  <!-- Method tag: SL1, polyA_site, TF_binding_site ... -->
+        <attribute name="description" type="java.lang.String"/>
+        <collection name="boundByGenes" referenced-type="Gene" reverse-reference="boundFeatures"/>
+        <collection name="associatedGenes" referenced-type="Gene" reverse-reference="associatedFeatures"/>
+    </class>
+
+
+    <!-- Synonym.type: the alias kind (Other_name, Molecular_name, ...), set by synonym.<type> mapping lines. Not part of the core model. The mine key is Synonym (subject, value), so type does not split items. -->
+    <class name="Synonym" is-interface="true">
+        <attribute name="type" type="java.lang.String"/>
+    </class>
+
 </classes>
