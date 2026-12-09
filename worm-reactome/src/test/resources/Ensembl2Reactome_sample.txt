@@ -1,0 +1,11 @@
+WBGene00006960	R-CEL-1852241	https://reactome.org/PathwayBrowser/#/R-CEL-1852241	Organelle biogenesis and maintenance	IEA	Caenorhabditis elegans
+WBGene00006960	R-CEL-5617833	https://reactome.org/PathwayBrowser/#/R-CEL-5617833	Cilium Assembly	IEA	Caenorhabditis elegans
+WBGene00006960	R-CEL-5620924	https://reactome.org/PathwayBrowser/#/R-CEL-5620924	Intraflagellar transport	IEA	Caenorhabditis elegans
+WBGene00006960	R-CEL-9975921	https://reactome.org/PathwayBrowser/#/R-CEL-9975921	Assembly of the 9+0 primary cilium	IEA	Caenorhabditis elegans
+WBGene00013258	R-CEL-69306	https://reactome.org/PathwayBrowser/#/R-CEL-69306	DNA Replication	IEA	Caenorhabditis elegans
+WBGene00013258	R-CEL-9913635	https://reactome.org/PathwayBrowser/#/R-CEL-9913635	Strand-asynchronous mitochondrial DNA replication	IEA	Caenorhabditis elegans
+2RSSE.1b.1	R-CEL-162582	https://reactome.org/PathwayBrowser/#/R-CEL-162582	Signal Transduction	IEA	Caenorhabditis elegans
+2RSSE.1b.1	R-CEL-194315	https://reactome.org/PathwayBrowser/#/R-CEL-194315	Signaling by Rho GTPases	IEA	Caenorhabditis elegans
+2RSSE.1b.1	R-CEL-8980692	https://reactome.org/PathwayBrowser/#/R-CEL-8980692	RHOA GTPase cycle	IEA	Caenorhabditis elegans
+ENSG00000141510	R-HSA-69541	https://reactome.org/PathwayBrowser/#/R-HSA-69541	Stabilization of p53	IEA	Homo sapiens
+WBGene00006960	R-CEL-1852241	https://reactome.org/PathwayBrowser/#/R-CEL-1852241	Organelle biogenesis and maintenance	IEA	Caenorhabditis elegans

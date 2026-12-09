@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Laboratory>AA
+  <Address>
+    <Mail>
+      <Txt>Max Planck Institute for Biology of Ageing; Köln, Germany</Txt>
+    </Mail>
+  </Address>
+  <CGC>
+    <Allele_designation>
+      <Txt>dh</Txt>
+    </Allele_designation>
+  </CGC>
+</Laboratory>
+
+<Laboratory>AB
+  <Address>
+    <Mail>
+      <Txt>Université de Montréal</Txt>
+    </Mail>
+  </Address>
+  <CGC>
+    <Allele_designation>
+      <Txt>ab</Txt>
+    </Allele_designation>
+  </CGC>
+</Laboratory>
+
+<Laboratory>AC
+  <CGC>
+    <Allele_designation>
+      <Txt>ac</Txt>
+    </Allele_designation>
+  </CGC>
+</Laboratory>
